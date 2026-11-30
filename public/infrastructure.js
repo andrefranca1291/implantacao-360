@@ -83,10 +83,10 @@ const equipmentChecks = {
 
 const equipmentFields = [
   ['type', 'Tipo de equipamento ou ponto', 'select', Object.keys(equipmentChecks)],
-  ['label', 'Identificação fictícia do item (ex. PDV-01)', 'text'],
-  ['unit', 'Unidade fictícia', 'text'],
+  ['label', 'Identificação do item (ex. PDV-01)', 'text'],
+  ['unit', 'Unidade', 'text'],
   ['location', 'Local ou caixa (opcional)', 'text'],
-  ['verifiedBy', 'Responsável fictício pela vistoria (opcional)', 'text'],
+  ['verifiedBy', 'Responsável pela vistoria (opcional)', 'text'],
   ['verifiedOn', 'Data da vistoria (opcional)', 'date'],
   ['notes', 'Observações ou correção necessária (opcional)', 'textarea']
 ];

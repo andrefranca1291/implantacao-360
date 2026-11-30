@@ -3,8 +3,8 @@
 // id, pergunta, tipo de resposta e opções (quando aplicável).
 const previousSurvey = [
   ['Contexto e escopo', [
-    ['project', 'Nome do projeto fictício', 'text'],
-    ['company', 'Organização fictícia e segmento', 'text'],
+    ['project', 'Nome do projeto', 'text'],
+    ['company', 'Organização e segmento', 'text'],
     ['units', 'Unidades, localidades e volume de usuários', 'textarea'],
     ['owner', 'Patrocinador, coordenador e áreas envolvidas', 'textarea'],
     ['date', 'Data-alvo de entrada em operação', 'date'],
@@ -84,7 +84,7 @@ const survey = [
     multi('cashierDiscountApproval', 'Como funciona a autorização de descontos?', ['Operador dentro de limite por perfil', 'Fiscal de caixa acima do limite', 'Gerente de loja acima do limite', 'Supervisor em exceções', 'Limite por valor ou percentual', 'Aprovação para qualquer desconto']),
     choose('cashierCredential', 'Como a autorização é registrada no PDV?', ['Senha individual do autorizador', 'PIN individual do autorizador', 'Aprovação remota com usuário identificado', 'Senha compartilhada de autorização', 'Liberação por perfil sem nova senha', 'Aprovação registrada fora do PDV']),
     multi('cashierAudit', 'O que deve ficar registrado para conferência?', ['Operador e autorizador', 'Loja, caixa, data e hora', 'Motivo da operação', 'Valor original e valor autorizado', 'Cupom, pedido ou item afetado', 'Relatório de exceções por loja'])
-  ], 'Mapeie quem opera, quem autoriza e o que deve ficar registrado. Use apenas informações fictícias e nunca informe senhas ou PINs.'],
+  ], 'Mapeie quem opera, quem autoriza e o que deve ficar registrado. Nunca informe senhas ou PINs.'],
   ['Fluxo da fábrica para as lojas', [
     choose('replenishment', 'O que dispara a reposição das lojas?', ['Pedido da loja', 'Estoque mínimo', 'Previsão de demanda', 'Programação fixa da fábrica', 'Combinação de critérios']),
     choose('transferRoute', 'Por qual rota os produtos chegam às lojas?', ['Fábrica direto para a loja', 'Fábrica → centro de distribuição → loja', 'Rotas diretas e via centro de distribuição']),
@@ -129,7 +129,7 @@ const survey = [
   ]],
   ['Infraestrutura e validação técnica', [
     ['inventoryCoverage', 'A lista foi conferida com todas as unidades no escopo?', 'radio', ['Ainda não conferida', 'Conferida parcialmente', 'Conferida em todas as unidades']]
-  ], 'Cadastre um registro por equipamento ou ponto de rede, em cada unidade. Registre o resultado dos testes manuais. Use apenas identificações fictícias.', 'infraestrutura'],
+  ], 'Cadastre um registro por equipamento ou ponto de rede, em cada unidade. Registre o resultado dos testes manuais.', 'infraestrutura'],
   ['Homologação e entrada em operação', [
     multi('acceptanceScenarios', 'Quais cenários devem ser homologados?', ['Venda até fechamento de caixa', 'Troca ou devolução', 'Transferência com NF-e', 'Recebimento parcial', 'Conciliação de estoques', 'Rejeição fiscal']),
     multi('trainingGroups', 'Quais equipes precisam de treinamento?', ['Caixa e vendas', 'Gerência de loja', 'Fábrica e expedição', 'Estoque e recebimento', 'Fiscal', 'Suporte']),
@@ -144,7 +144,7 @@ const previousFields = previousSurvey.flatMap(([, fields]) => fields).filter(([k
 previousFields.push(['previousModules', 'Opções de módulos de versões anteriores', 'text']);
 
 const feedbackFields = [
-  ['coordinator', 'Identificação fictícia do coordenador', 'text'],
+  ['coordinator', 'Identificação do coordenador', 'text'],
   ['rating', 'Nota geral', 'radio', ['1 — Muito ruim', '2 — Ruim', '3 — Regular', '4 — Boa', '5 — Excelente']],
   ['clarity', 'Clareza do questionário', 'select', ['Clara', 'Parcialmente clara', 'Pouco clara']],
   ['coverage', 'Aderência à rotina de implantação', 'select', ['Atende', 'Atende em parte', 'Precisa de revisão']],
@@ -154,7 +154,7 @@ const feedbackFields = [
 const trackingFields = [
   ['title', 'Título', 'text'],
   ['priority', 'Prioridade', 'select', ['Baixa', 'Média', 'Alta', 'Crítica']],
-  ['owner', 'Responsável fictício', 'text'],
+  ['owner', 'Responsável', 'text'],
   ['due', 'Prazo', 'date'],
   ['status', 'Situação', 'select', ['Aberto', 'Em andamento', 'Concluído']],
   ['description', 'Descrição e impacto', 'textarea'],
