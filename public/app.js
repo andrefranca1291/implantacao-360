@@ -7,10 +7,24 @@ const statusLabel = byId('storage');
 let draft = emptyDraft();
 const exclusiveOptions = ['Não se aplica', 'A validar'];
 const hasOther = (value) => Array.isArray(value) ? value.includes(otherOption) : value === otherOption;
+let activeSurveySection = 0;
 
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey));
-  if (stored?.answers && Array.isArray(stored.items) && stored.feedback) draft = stored;
+  if (stored?.answers && Array.isArray(stored.items) && stored.feedback) {
+    draft = stored;
+    if (Array.isArray(draft.answers.modules)) {
+      const renamed = draft.answers.modules.map((module) => module === 'Vendas' ? 'PDV/Vendas' : module);
+      const retired = renamed.filter((module) => !moduleOptions.includes(module));
+      draft.answers.modules = [...new Set(renamed.filter((module) => moduleOptions.includes(module)))];
+      if (draft.answers.modules.length > 1) {
+        draft.answers.modules = draft.answers.modules.filter((module) => module !== 'A definir');
+      }
+      if (retired.length) {
+        draft.answers.previousModules = [draft.answers.previousModules, ...retired].filter(Boolean).join(', ');
+      }
+    }
+  }
   statusLabel.textContent = 'Rascunho neste navegador';
 } catch {
   statusLabel.textContent = 'Rascunho indisponível';
@@ -36,6 +50,7 @@ function bindForm(form, prefix, fields, values) {
   for (const [key, label, type, options] of fields) {
     const id = prefix + '-' + key;
     if (type === 'check' || type === 'radio') {
+      const exclusive = key === 'modules' ? ['A definir'] : exclusiveOptions;
       const fieldset = element('fieldset', undefined, 'field full');
       const choices = element('div', undefined, 'choices');
       const inputs = [];
@@ -67,7 +82,7 @@ function bindForm(form, prefix, fields, values) {
         input.addEventListener('change', () => {
           if (type === 'check' && input.checked) {
             for (const sibling of inputs) {
-              if (sibling !== input && (exclusiveOptions.includes(option) || exclusiveOptions.includes(sibling.value))) {
+              if (sibling !== input && (exclusive.includes(option) || exclusive.includes(sibling.value))) {
                 sibling.checked = false;
               }
             }
@@ -111,32 +126,64 @@ function bindForm(form, prefix, fields, values) {
 function renderForms() {
   const form = byId('survey');
   const sections = byId('survey-sections');
+  const controls = byId('survey-controls');
   form.replaceChildren();
   sections.replaceChildren();
-  for (const [index, [title, fields]] of survey.entries()) {
-    const group = element('section', undefined, 'card');
-    const grid = element('div', undefined, 'fields');
-    const heading = element('h2', title);
-    heading.tabIndex = -1;
-    const jump = element('button', title);
-    jump.type = 'button';
-    jump.addEventListener('click', () => {
+  controls.replaceChildren();
+  const carriedNotes = previousFields.filter(([key]) => filled(draft.answers[key]));
+  const areas = [...survey];
+  if (carriedNotes.length) areas.push(['Anotações de versões anteriores', carriedNotes]);
+  const panels = [];
+  const buttons = [];
+  const back = element('button', 'Área anterior');
+  const next = element('button', 'Próxima área', 'primary');
+  const reportLink = element('a', 'Conferir relatório', 'button primary');
+  reportLink.href = '#relatorio';
+  back.type = next.type = 'button';
+  back.addEventListener('click', () => showArea(activeSurveySection - 1, true));
+  next.addEventListener('click', () => showArea(activeSurveySection + 1, true));
+  controls.append(back, next, reportLink);
+
+  function showArea(index, focus = false) {
+    activeSurveySection = index;
+    for (const [position, panel] of panels.entries()) {
+      const active = position === index;
+      panel.hidden = !active;
+      if (active) buttons[position].setAttribute('aria-current', 'step');
+      else buttons[position].removeAttribute('aria-current');
+    }
+    back.hidden = index === 0;
+    next.hidden = index === panels.length - 1;
+    reportLink.hidden = !next.hidden;
+    if (focus) {
+      const heading = panels[index].querySelector('h2');
       heading.focus({ preventScroll: true });
       heading.scrollIntoView({ block: 'start' });
-    });
+    }
+  }
+
+  for (const [index, [title, fields, description]] of areas.entries()) {
+    const group = element('section', undefined, 'card survey-area');
+    group.id = 'survey-area-' + index;
+    const grid = element('div', undefined, 'fields');
+    const heading = element('h2', title);
+    heading.id = group.id + '-title';
+    heading.tabIndex = -1;
+    group.setAttribute('aria-labelledby', heading.id);
+    const jump = element('button', title);
+    jump.type = 'button';
+    jump.setAttribute('aria-controls', group.id);
+    jump.addEventListener('click', () => showArea(index, true));
+    buttons.push(jump);
+    panels.push(group);
     sections.append(jump);
-    group.append(heading, grid);
-    bindForm(grid, 'area-' + index, fields, draft.answers);
+    group.append(heading);
+    if (description) group.append(element('p', description, 'area-description'));
+    group.append(grid);
+    bindForm(grid, index < survey.length ? 'area-' + index : 'legacy', fields, draft.answers);
     form.append(group);
   }
-  const carriedNotes = previousFields.filter(([key]) => filled(draft.answers[key]));
-  if (carriedNotes.length) {
-    const previous = element('section', undefined, 'card');
-    const fields = element('div', undefined, 'fields');
-    previous.append(element('h2', 'Anotações da Demo 0.2'), fields);
-    bindForm(fields, 'legacy', carriedNotes, draft.answers);
-    form.append(previous);
-  }
+  showArea(Math.min(activeSurveySection, panels.length - 1));
   const feedback = byId('feedback');
   feedback.replaceChildren();
   feedback.classList.add('fields');
@@ -247,7 +294,7 @@ function renderReport() {
     report.append(reportGroup(title, questions, draft.answers, 'Área sem respostas.'));
   }
   if (previousFields.some(([key]) => filled(draft.answers[key]))) {
-    report.append(reportGroup('Anotações da Demo 0.2', previousFields, draft.answers, ''));
+    report.append(reportGroup('Anotações de versões anteriores', previousFields, draft.answers, ''));
   }
   report.append(element('h2', 'Riscos e pendências'));
   if (!draft.items.length) report.append(element('p', 'Nenhum registro adicionado.'));
@@ -300,12 +347,19 @@ byId('example').addEventListener('click', () => {
     answers: {
       project: 'Projeto Horizonte Azul', company: 'Comercial Horizonte Azul (empresa fictícia)',
       phase: 'Descoberta', unitTypes: ['Fábrica', 'Lojas próprias'],
-      modules: ['Compras', 'Estoque', 'Vendas', 'Fiscal', 'Produção'],
+      modules: ['Compras', 'Estoque', 'PDV/Vendas', 'Fiscal', 'Produção'],
       goalTypes: ['Integrar vendas e estoque', 'Rastrear lotes'],
       salesChannels: ['PDV de loja', 'Telefone ou WhatsApp'],
       salesIntake: ['Direto no PDV/ERP'], salesPayment: ['Pix', 'Cartão de crédito'],
       salesDocuments: ['NFC-e'], salesStock: 'Ao concluir a venda',
+      cashierRoles: ['Operador de caixa', 'Gerente de loja', 'Supervisor de lojas'],
+      cashierEscalation: 'Operador → gerente de loja → supervisor',
+      cashierCredential: 'Senha individual do autorizador',
+      cashierCancellationApproval: ['Gerente de loja'],
+      cashierDiscountApproval: ['Operador dentro de limite por perfil', 'Gerente de loja acima do limite'],
       replenishment: 'Pedido da loja', transferRoute: 'Fábrica direto para a loja',
+      transferOrderSources: ['Lojas próprias', 'Lojas franqueadas'],
+      productionFlow: ['Receber pedidos de lojas próprias', 'Receber pedidos de lojas franqueadas', 'Expedir pedidos para as lojas'],
       transferPicking: ['Quantidade por loja', 'Lote e validade'],
       transferReceipt: ['Conferência por NF-e', 'Validação de quantidades'],
       fiscalTransferIssue: 'A partir do pedido de transferência no ERP',

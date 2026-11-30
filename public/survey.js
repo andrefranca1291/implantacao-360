@@ -10,8 +10,7 @@ const previousSurvey = [
     ['date', 'Data-alvo de entrada em operação', 'date'],
     ['phase', 'Fase atual', 'select', ['Descoberta', 'Configuração', 'Homologação', 'Entrada em operação', 'Estabilização']],
     ['goals', 'Objetivos, indicadores de sucesso e critérios de aceite', 'textarea'],
-    ['scope', 'Escopo, exclusões, restrições e dependências', 'textarea'],
-    ['modules', 'Módulos previstos', 'check', ['Compras', 'Estoque', 'Vendas', 'Financeiro', 'Fiscal', 'Produção', 'Serviços', 'RH', 'Outro', 'A definir']]
+    ['scope', 'Escopo, exclusões, restrições e dependências', 'textarea']
   ]],
   ['Processos e operação', [
     ['current', 'Processo atual, sistemas utilizados e problemas recorrentes', 'textarea'],
@@ -54,10 +53,12 @@ const previousSurvey = [
 const otherOption = 'Outra opção';
 const choose = (id, question, options) => [id, question, 'radio', [...options, 'Não se aplica', 'A validar', otherOption]];
 const multi = (id, question, options) => [id, question, 'check', [...options, 'Não se aplica', 'A validar', otherOption]];
+const moduleOptions = ['Compras', 'Estoque', 'PDV/Vendas', 'Financeiro', 'Fiscal', 'Produção', 'A definir'];
 
 const survey = [
   ['Contexto e escopo', [
-    ...previousSurvey[0][1].filter(([key]) => ['project', 'company', 'date', 'phase', 'modules'].includes(key)),
+    ...previousSurvey[0][1].filter(([key]) => ['project', 'company', 'date', 'phase'].includes(key)),
+    ['modules', 'Módulos previstos', 'check', moduleOptions],
     multi('unitTypes', 'Quais unidades fazem parte do escopo?', ['Fábrica', 'Centro de distribuição', 'Lojas próprias', 'Franquias']),
     multi('goalTypes', 'O que a implantação precisa resolver?', ['Padronizar processos', 'Integrar vendas e estoque', 'Rastrear lotes', 'Consolidar resultados', 'Automatizar emissão fiscal'])
   ]],
@@ -74,11 +75,22 @@ const survey = [
     multi('salesReturns', 'Como são tratadas trocas, devoluções e cancelamentos?', ['Cancelamento antes de concluir', 'Cancelamento fiscal', 'Devolução com retorno ao estoque', 'Troca com crédito', 'Estorno do pagamento', 'Aprovação do responsável']),
     multi('salesExceptions', 'Quais exceções de venda precisam de tratamento?', ['PDV off-line', 'Divergência de preço', 'Falta de estoque', 'Falha no pagamento', 'Rejeição fiscal'])
   ]],
+  ['Controle de acesso no caixa', [
+    multi('cashierRoles', 'Quais perfis participam da operação de caixa?', ['Operador de caixa', 'Fiscal de caixa', 'Líder de turno', 'Gerente de loja', 'Supervisor de lojas', 'Retaguarda']),
+    choose('cashierEscalation', 'Como uma solicitação de autorização é encaminhada?', ['Operador → fiscal de caixa → gerente de loja', 'Operador → líder de turno → gerente de loja', 'Operador → gerente de loja → supervisor', 'Operador → supervisor', 'O fluxo depende da operação ou da unidade']),
+    choose('cashierLogin', 'Como o operador se identifica no PDV?', ['Usuário e senha individuais', 'Código ou PIN individual', 'Crachá ou identificação individual', 'Usuário compartilhado por caixa ou turno']),
+    multi('cashierRestrictedActions', 'Quais operações precisam de permissão ou aprovação?', ['Cancelar item', 'Cancelar venda', 'Dar desconto', 'Alterar preço', 'Estornar pagamento', 'Fazer sangria ou suprimento', 'Reabrir caixa']),
+    multi('cashierCancellationApproval', 'Quem tem permissão para autorizar cancelamentos?', ['Operador com permissão específica', 'Fiscal de caixa', 'Líder de turno', 'Gerente de loja', 'Supervisor de lojas', 'Retaguarda']),
+    multi('cashierDiscountApproval', 'Como funciona a autorização de descontos?', ['Operador dentro de limite por perfil', 'Fiscal de caixa acima do limite', 'Gerente de loja acima do limite', 'Supervisor em exceções', 'Limite por valor ou percentual', 'Aprovação para qualquer desconto']),
+    choose('cashierCredential', 'Como a autorização é registrada no PDV?', ['Senha individual do autorizador', 'PIN individual do autorizador', 'Aprovação remota com usuário identificado', 'Senha compartilhada de autorização', 'Liberação por perfil sem nova senha', 'Aprovação registrada fora do PDV']),
+    multi('cashierAudit', 'O que deve ficar registrado para conferência?', ['Operador e autorizador', 'Loja, caixa, data e hora', 'Motivo da operação', 'Valor original e valor autorizado', 'Cupom, pedido ou item afetado', 'Relatório de exceções por loja'])
+  ], 'Mapeie quem opera, quem autoriza e o que deve ficar registrado. Use apenas informações fictícias e nunca informe senhas ou PINs.'],
   ['Fluxo da fábrica para as lojas', [
     choose('replenishment', 'O que dispara a reposição das lojas?', ['Pedido da loja', 'Estoque mínimo', 'Previsão de demanda', 'Programação fixa da fábrica', 'Combinação de critérios']),
     choose('transferRoute', 'Por qual rota os produtos chegam às lojas?', ['Fábrica direto para a loja', 'Fábrica → centro de distribuição → loja', 'Rotas diretas e via centro de distribuição']),
     choose('transferCadence', 'Com que frequência ocorrem as expedições?', ['Diárias', 'Em dias fixos da semana', 'Conforme demanda', 'Com frequência diferente por loja']),
-    multi('transferOrder', 'Como é registrada e liberada a solicitação?', ['Solicitação no ERP', 'Pedido interno da loja', 'Programação central', 'Aprovação da fábrica ou do CD', 'Registro manual']),
+    multi('transferOrderSources', 'Quem envia pedidos à fábrica?', ['Lojas próprias', 'Lojas franqueadas', 'Central da rede em nome das lojas', 'Centro de distribuição']),
+    multi('transferOrder', 'Como o pedido da loja é registrado e liberado para a fábrica?', ['Solicitação no ERP', 'Pedido interno da loja', 'Programação central', 'Aprovação da fábrica ou do CD', 'Registro manual', 'Portal do franqueado', 'Aprovação comercial antes de liberar']),
     multi('transferPicking', 'O que é controlado na separação?', ['Quantidade por loja', 'Lote e validade', 'Código de barras', 'Pesagem', 'Conferência antes da expedição', 'Volume e embalagem']),
     multi('transferTransport', 'Como ocorre o transporte?', ['Frota própria', 'Transportadora', 'Retirada pela loja', 'Roteirização por região', 'Controle de temperatura', 'Registro de entrega']),
     choose('transferOriginStock', 'Quando ocorre a baixa no estoque da origem?', ['Na expedição', 'Na autorização do documento fiscal', 'Após confirmação do recebimento', 'Em lançamento manual']),
@@ -101,7 +113,7 @@ const survey = [
     multi('purchaseFlow', 'Quais etapas fazem parte de compras?', ['Solicitação', 'Cotação', 'Aprovação', 'Pedido', 'Recebimento', 'Conferência fiscal']),
     multi('stockControl', 'Quais controles de estoque são usados?', ['Depósitos por unidade', 'Lote e validade', 'Inventário cíclico', 'Inventário geral', 'Rastreabilidade', 'Controle de perdas']),
     multi('financialFlow', 'Quais rotinas financeiras estão no escopo?', ['Contas a pagar', 'Contas a receber', 'Conciliação', 'Centro de custo', 'Fechamento por unidade']),
-    multi('productionFlow', 'Quais rotinas da fábrica estão no escopo?', ['Ficha técnica', 'Ordem de produção', 'Consumo de insumos', 'Apontamento de produção', 'Qualidade', 'Custo de produção']),
+    multi('productionFlow', 'Quais rotinas da fábrica estão no escopo?', ['Receber pedidos de lojas próprias', 'Receber pedidos de lojas franqueadas', 'Consolidar pedidos e programar a produção', 'Ficha técnica', 'Ordem de produção', 'Consumo de insumos', 'Apontamento de produção', 'Qualidade', 'Custo de produção', 'Separar e conferir por pedido', 'Expedir pedidos para as lojas']),
     multi('reportNeeds', 'Quais indicadores precisam ser acompanhados?', ['Venda por loja e canal', 'Estoque por unidade', 'Perdas', 'Margem', 'Transferências em trânsito', 'Divergências de recebimento']),
     previousSurvey[1][1].find(([key]) => key === 'criticality')
   ]],
@@ -126,6 +138,7 @@ const survey = [
 
 const currentKeys = new Set(survey.flatMap(([, fields]) => fields.map(([key]) => key)));
 const previousFields = previousSurvey.flatMap(([, fields]) => fields).filter(([key]) => !currentKeys.has(key));
+previousFields.push(['previousModules', 'Opções de módulos de versões anteriores', 'text']);
 
 const feedbackFields = [
   ['coordinator', 'Identificação fictícia do coordenador', 'text'],
