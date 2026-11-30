@@ -29,11 +29,12 @@ a { color: var(--accent); font-weight: 650; text-underline-offset: .2em; }
   border-bottom: 1px solid #5963be;
 }
 .home-link {
-  justify-self: start; display: grid; place-items: center; width: 44px; height: 44px;
-  color: #fff; border: 1px solid #9ba5ee; border-radius: .55rem;
-  font-size: 1.8rem; line-height: 1; text-decoration: none;
+  justify-self: start; display: grid; place-items: center; width: 46px; height: 46px;
+  color: #fff; background: #3036af; border-radius: 10px;
+  box-shadow: 0 3px 10px #080c1640;
 }
-.home-link:hover { background: #242ba8; }
+.home-link:hover { background: #3c43c3; }
+.home-link svg { width: 23px; height: 23px; fill: currentColor; }
 .brand { color: #fff; font-size: 1.1rem; font-weight: 750; line-height: 1.25; text-align: center; }
 .brand small { display: block; margin-top: .25rem; color: #e0e4ff; font-size: .8rem; font-weight: 500; }
 .version { justify-self: end; white-space: nowrap; border: 1px solid #9ba5ee; border-radius: 1rem; padding: .2rem .7rem; font-size: .875rem; }
