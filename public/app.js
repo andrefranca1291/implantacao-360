@@ -9,17 +9,15 @@ const trackingPanel = byId('tracking-panel');
 const accountingPanel = byId('accounting-panel');
 const pdvRecords = {
   key: 'pdvUnits', listId: 'pdv-unit-list', addId: 'add-pdv-unit', prefix: 'pdv-unit',
-  fields: pdvUnitFields, name: 'unidade', reportName: 'Unidade', title: 'Quantidade de PDVs por unidade',
-  emptyMessage: 'Nenhuma quantidade registrada.'
+  fields: pdvUnitFields, name: 'unidade', title: 'Quantidade de PDVs por unidade'
 };
 const taxRecords = {
   key: 'taxEntities', listId: 'tax-entity-list', addId: 'add-tax-entity', prefix: 'tax-entity',
-  fields: taxEntityFields, name: 'estabelecimento', reportName: 'Estabelecimento', title: 'Regime tributário por CNPJ',
-  emptyMessage: 'Nenhum estabelecimento registrado.'
+  fields: taxEntityFields, name: 'estabelecimento', title: 'Regime tributário por CNPJ'
 };
 const recordLists = [pdvRecords, taxRecords];
 let draft = emptyDraft();
-const exclusiveOptions = ['Não se aplica', 'A validar', 'Nenhuma contratada'];
+const exclusiveOptions = ['Não se aplica', 'A validar', 'Nenhuma contratada', notPracticed];
 const hasOther = (value) => Array.isArray(value) ? value.includes(otherOption) : value === otherOption;
 let activeSurveySection = 0;
 let selectSurveyArea;
@@ -51,7 +49,8 @@ try {
   statusLabel.textContent = 'Rascunho indisponível';
 }
 
-function save() {
+function save({ reportOnly = false } = {}) {
+  if (!reportOnly) draft.revision = (draft.revision || 0) + 1;
   try {
     localStorage.setItem(storageKey, JSON.stringify(draft));
     statusLabel.textContent = 'Rascunho salvo neste navegador';
@@ -69,10 +68,46 @@ function element(tag, text, className) {
 
 const isApplicable = (field, values) => !field[4]?.when || Boolean(field[4].when(values));
 
-function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Selecione' } = {}) {
+function addQuestionComment(node, values, key, id, meta, commit) {
+  const comment = element('div', undefined, 'question-comment');
+  function addTextarea(container, suffix, title, placeholder) {
+    const label = element('label', title);
+    const input = element('textarea');
+    input.id = id + '-' + suffix.toLowerCase();
+    label.htmlFor = input.id;
+    input.rows = 2;
+    input.placeholder = placeholder;
+    input.value = values[key + suffix] || '';
+    input.addEventListener('input', () => {
+      values[key + suffix] = input.value;
+      commit();
+    });
+    container.append(label, input);
+  }
+  addTextarea(comment, 'Comment', 'Comentário (opcional)', 'Acrescente detalhes, exceções, responsáveis ou pontos a confirmar.');
+  node.append(comment);
+  if (!meta?.routine) return;
+  const expected = element('details', undefined, 'question-expected');
+  expected.append(element('summary', 'Descrever funcionamento esperado'));
+  addTextarea(expected, 'Expected', 'Como o cliente espera que funcione no novo sistema? (opcional)',
+    'Descreva a rotina desejada, o que deverá ser controlado e em quais situações.');
+  expected.open = Boolean(values[key + 'Expected']?.trim());
+  node.append(expected);
+  let wasAbsent = false;
+  return () => {
+    const response = values[key];
+    const absent = Array.isArray(response) ? response.includes(notPracticed) : [notPracticed, 'Não'].includes(response);
+    if (absent && !wasAbsent) expected.open = true;
+    wasAbsent = absent;
+  };
+}
+
+function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Selecione', comments = false } = {}) {
   const conditional = [];
+  const refreshExpectations = [];
   const refreshVisibility = () => {
     for (const [node, field] of conditional) node.hidden = !isApplicable(field, values);
+    for (const refresh of refreshExpectations) refresh();
   };
   const commit = () => {
     refreshVisibility();
@@ -82,6 +117,14 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
   for (const fieldDefinition of fields) {
     const [key, label, type, options, meta] = fieldDefinition;
     const id = prefix + '-' + key;
+    const addComment = (node) => {
+      if (!comments) return;
+      const refresh = addQuestionComment(node, values, key, id, meta, commit);
+      if (refresh) refreshExpectations.push(refresh);
+    };
+    const addPerspective = (node) => {
+      if (meta?.perspective) node.append(element('p', meta.perspective, 'question-perspective'));
+    };
     const fieldHelp = (node, caption) => {
       if (meta?.hint) {
         const hint = element('p', meta.hint, 'field-help');
@@ -102,7 +145,9 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
       const fieldset = element('fieldset', undefined, 'field full');
       const choices = element('div', undefined, 'choices');
       const inputs = [];
-      fieldset.append(element('legend', label), choices);
+      fieldset.append(element('legend', label));
+      addPerspective(fieldset);
+      fieldset.append(choices);
       fieldHelp(fieldset, fieldset);
       const detail = element('div', undefined, 'other-detail');
       if (options.includes(otherOption)) {
@@ -146,6 +191,7 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
         choice.append(input, document.createTextNode(option));
         choices.append(choice);
       }
+      addComment(fieldset);
       form.append(fieldset);
       if (meta?.when) conditional.push([fieldset, fieldDefinition]);
       continue;
@@ -175,8 +221,11 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
       values[key] = input.value;
       commit();
     });
-    field.append(caption, input);
+    field.append(caption);
+    addPerspective(field);
+    field.append(input);
     fieldHelp(field, input);
+    addComment(field);
     form.append(field);
     if (meta?.when) conditional.push([field, fieldDefinition]);
   }
@@ -195,12 +244,12 @@ function renderRecords(section, focusIndex) {
     remove.type = 'button';
     remove.setAttribute('aria-label', 'Remover linha de ' + name + ' ' + (index + 1));
     remove.addEventListener('click', () => {
-      if (fields.some(([field]) => filled(record[field])) && !window.confirm('Remover a linha de ' + name + '?')) return;
+      if (fields.some(([field]) => filled(record[field]) || filled(record[field + 'Comment'])) && !window.confirm('Remover a linha de ' + name + '?')) return;
       records.splice(index, 1);
       save();
       renderRecords(section, Math.min(index, records.length - 1));
     });
-    bindForm(row, prefix + '-' + index, fields, record);
+    bindForm(row, prefix + '-' + index, fields, record, { comments: true });
     row.append(remove);
     list.append(row);
   }
@@ -214,7 +263,7 @@ function renderForms() {
   form.replaceChildren();
   sections.replaceChildren();
   controls.replaceChildren();
-  const carriedNotes = previousFields.filter(([key]) => filled(draft.answers[key]));
+  const carriedNotes = previousFields.filter(([key]) => filled(draft.answers[key]) || filled(draft.answers[key + 'Comment']));
   const areas = [...survey];
   if (carriedNotes.length) areas.push(['Anotações de versões anteriores', carriedNotes]);
   const panels = [];
@@ -223,7 +272,7 @@ function renderForms() {
   areas.push(['Riscos e pendências', [], 'Registre os pontos identificados durante o levantamento. Informe impacto, responsável e prazo.', 'acompanhamento']);
   const back = element('button', 'Área anterior');
   const next = element('button', 'Próxima área', 'primary');
-  const reportLink = element('a', 'Conferir relatório', 'button primary');
+  const reportLink = element('a', 'Preparar relatório', 'button primary');
   reportLink.href = '#relatorio';
   back.type = next.type = 'button';
   back.addEventListener('click', () => navigateArea(activeSurveySection - 1));
@@ -272,7 +321,7 @@ function renderForms() {
     if (description) group.append(element('p', description, 'area-description'));
     if (fields.length) {
       group.append(grid);
-      bindForm(grid, index < survey.length ? 'area-' + index : 'legacy', fields, draft.answers);
+      bindForm(grid, index < survey.length ? 'area-' + index : 'legacy', fields, draft.answers, { comments: true });
     }
     if (shortcut) surveyShortcuts.set(shortcut, index);
     if (shortcut === 'infraestrutura') group.append(equipmentPanel);
@@ -322,7 +371,8 @@ function renderTracking(focusIndex) {
 
 const filled = (value) => Array.isArray(value) ? value.length > 0 : Boolean(value?.trim());
 const applicableQuestions = (fields) => fields.filter((field) => isApplicable(field, draft.answers));
-const answered = (applicable) => applicable.filter(([key]) => filled(draft.answers[key])).length;
+const answered = (applicable) => applicable.filter(([key]) =>
+  [key, key + 'Comment', key + 'Expected'].some((entry) => filled(draft.answers[entry]))).length;
 const openItems = () => draft.items.filter((item) => item.status !== 'Concluído');
 const dateLabel = (date) => date ? date.split('-').reverse().join('/') : '';
 
@@ -366,62 +416,6 @@ function renderDashboard() {
     row.append(element('span', [item.type, item.priority || 'Prioridade a definir', item.owner || 'Responsável a definir', dateLabel(item.due) || 'Sem prazo'].join(' · ')));
     items.append(row);
   }
-}
-
-function reportGroup(title, fields, data, emptyMessage) {
-  const section = element('section', undefined, 'card report-group');
-  section.append(element('h2', title));
-  const list = element('dl');
-  let count = 0;
-  for (const field of fields) {
-    const [key, label, type] = field;
-    const value = data[key];
-    if (!isApplicable(field, data) || !filled(value)) continue;
-    const row = element('div', undefined, 'report-row');
-    const custom = data[key + 'Other']?.trim();
-    const options = (Array.isArray(value) ? value : [value]).map((option) => option === otherOption && custom
-      ? otherOption + ' (' + custom + ')'
-      : option);
-    const formatted = type === 'date' ? dateLabel(value) : options.join(', ');
-    row.append(element('dt', label), element('dd', formatted));
-    list.append(row);
-    count++;
-  }
-  section.append(count ? list : element('p', emptyMessage));
-  return section;
-}
-
-function appendRecordsReport(report, section) {
-  const { key, title, fields, reportName, emptyMessage } = section;
-  report.append(element('h2', title));
-  const records = draft[key].filter((record) => fields.some(([field]) => filled(record[field])));
-  if (!records.length) report.append(element('p', emptyMessage));
-  for (const [index, record] of records.entries()) {
-    report.append(reportGroup(reportName + ' ' + (index + 1), fields, record, ''));
-  }
-}
-
-function renderReport() {
-  const report = byId('report');
-  const fields = applicableQuestions(survey.flatMap(([, questions]) => questions));
-  report.replaceChildren(element('p', answered(fields) + ' de ' + fields.length + ' perguntas respondidas · ' + openItems().length + ' registros em aberto.', 'report-summary'));
-  for (const [title, questions, , shortcut] of survey) {
-    report.append(reportGroup(title, questions, draft.answers, 'Área sem respostas.'));
-    if (shortcut === 'fiscal-contabil') appendRecordsReport(report, taxRecords);
-    if (shortcut === 'infraestrutura') {
-      appendRecordsReport(report, pdvRecords);
-      appendEquipmentReport(report);
-    }
-  }
-  if (previousFields.some(([key]) => filled(draft.answers[key]))) {
-    report.append(reportGroup('Anotações de versões anteriores', previousFields, draft.answers, ''));
-  }
-  report.append(element('h2', 'Riscos e pendências'));
-  if (!draft.items.length) report.append(element('p', 'Nenhum registro adicionado.'));
-  draft.items.forEach((item, index) => {
-    report.append(reportGroup(item.type + ' · ' + (index + 1), trackingFields, item, 'Registro sem detalhes.'));
-  });
-  report.append(reportGroup('Avaliação do coordenador', feedbackFields, draft.feedback, 'Avaliação ainda não preenchida.'));
 }
 
 function updatePage(moveFocus = false) {
@@ -468,11 +462,6 @@ for (const button of document.querySelectorAll('[data-add]')) {
   });
 }
 
-byId('print').addEventListener('click', () => {
-  renderReport();
-  window.print();
-});
-window.addEventListener('beforeprint', renderReport);
 byId('reset').addEventListener('click', () => {
   if (!window.confirm('Limpar respostas, vistoria, riscos, pendências e avaliação deste navegador?')) return;
   draft = emptyDraft();
@@ -485,7 +474,7 @@ byId('example').addEventListener('click', () => {
   draft = {
     answers: {
       project: 'Projeto Horizonte Azul', company: 'Comercial Horizonte Azul (empresa fictícia)',
-      phase: 'Descoberta', unitTypes: ['Fábrica', 'Lojas próprias'],
+      unitTypes: ['Fábrica', 'Lojas próprias'],
       modules: ['PDV/Vendas', 'Estoque', 'Compras', 'Fiscal', 'Produção'],
       goalTypes: ['Integrar vendas e estoque', 'Rastrear lotes'],
       salesChannels: ['PDV de loja', 'Telefone ou WhatsApp'],
@@ -493,6 +482,7 @@ byId('example').addEventListener('click', () => {
       salesDocuments: ['NFC-e'], salesStock: 'Ao concluir a venda',
       paymentApproval: 'Sim', paymentApprovalRules: ['Por faixa de valor', 'Por centro de custo'],
       bankReconciliation: 'Importação de extrato OFX',
+      bankReconciliationComment: 'Hoje a equipe importa o OFX ao fim do dia. Espera conciliar por unidade e identificar lançamentos sem correspondência no novo sistema.',
       receivableCnab: ['Remessa CNAB para registrar boletos de cobrança', 'Retorno CNAB para baixa automática de recebimentos'],
       payableCnab: ['Consulta ou importação de boletos via DDA'],
       xmlManifestDiscussed: 'Sim', nonSaleFiscalOperations: ['Transferência entre filiais', 'Bonificação'],
@@ -538,4 +528,3 @@ byId('example').addEventListener('click', () => {
 
 window.addEventListener('hashchange', () => updatePage(true));
 renderForms();
-updatePage();

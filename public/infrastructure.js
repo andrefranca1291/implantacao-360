@@ -165,7 +165,7 @@ function renderEquipment(focusIndex) {
     head.append(heading, status, remove);
     card.append(head, fields, checks);
     list.append(card);
-    bindForm(fields, prefix, equipmentFields, device);
+    bindForm(fields, prefix, equipmentFields, device, { comments: true });
 
     const refreshStatus = () => {
       const label = device.label?.trim() || 'Registro ' + (index + 1);
@@ -187,6 +187,7 @@ function renderEquipment(focusIndex) {
       const results = resultsFor(device);
       bindForm(checks, prefix + '-check', testFields.map(([key, label]) => [key, label, 'select', checkOptions]), results, {
         placeholder: 'A testar',
+        comments: true,
         onInput() {
           device.results ||= {};
           device.results[device.type] = results;
@@ -211,20 +212,4 @@ function renderEquipment(focusIndex) {
   });
   refreshSummary();
   if (focusIndex !== undefined) (byId('equipment-' + focusIndex + '-type') || add).focus();
-}
-
-function appendEquipmentReport(report) {
-  report.append(element('h2', 'Inventário e resultados de infraestrutura'));
-  report.append(element('p', equipmentSummary(draft.equipment)));
-  for (const [index, device] of draft.equipment.entries()) {
-    const results = resultsFor(device);
-    const fields = [...equipmentFields, ['equipmentStatus', 'Situação da validação', 'text']];
-    const data = { ...device, equipmentStatus: equipmentStatus(device) };
-    for (const [key, label] of checksFor(device)) {
-      fields.push(['test-' + key, label, 'text']);
-      data['test-' + key] = results[key] || 'A testar';
-    }
-    const title = device.label?.trim() || 'Equipamento ou ponto ' + (index + 1);
-    report.append(reportGroup(title, fields, data, ''));
-  }
 }

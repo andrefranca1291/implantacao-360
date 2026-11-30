@@ -8,7 +8,7 @@ const previousSurvey = [
     ['units', 'Unidades, localidades e volume de usuários', 'textarea'],
     ['owner', 'Patrocinador, coordenador e áreas envolvidas', 'textarea'],
     ['date', 'Data-alvo de entrada em operação', 'date'],
-    ['phase', 'Fase atual', 'select', ['Descoberta', 'Configuração', 'Homologação', 'Entrada em operação', 'Estabilização']],
+    ['phase', 'Fase informada na versão anterior (a confirmar)', 'select', ['Descoberta', 'Configuração', 'Homologação', 'Entrada em operação', 'Estabilização']],
     ['goals', 'Objetivos, indicadores de sucesso e critérios de aceite', 'textarea'],
     ['scope', 'Escopo, exclusões, restrições e dependências', 'textarea']
   ]],
@@ -68,17 +68,18 @@ const taxEntityFields = [
   ['regime', 'Regime tributário do estabelecimento', 'select', [...taxRegimeOptions, 'A validar']]
 ];
 
-const survey = [
+const surveySections = [
   ['Contexto e escopo', [
-    ...previousSurvey[0][1].filter(([key]) => ['project', 'company', 'date', 'phase'].includes(key)),
+    ...previousSurvey[0][1].filter(([key]) => ['project', 'company'].includes(key)),
+    ['date', 'Qual é a data-alvo prevista para início da operação com o novo sistema?', 'date'],
     ['modules', 'Módulos previstos', 'check', moduleOptions],
     multi('unitTypes', 'Quais unidades fazem parte do escopo?', ['Fábrica', 'Centro de distribuição', 'Lojas próprias', 'Franquias']),
     ['unitCount', 'Quantas unidades fazem parte da implantação?', 'number'],
     confirmation('commercialVisitCosts', 'Os custos das agendas presenciais foram apresentados ao cliente?'),
-    confirmation('processGap', 'Existe alguma rotina da operação que o sistema ainda não atende?'),
-    followUp(['processGapDetails', 'Qual rotina ainda não é atendida?', 'textarea'], whenYes('processGap')),
+    confirmation('processGap', 'Durante a análise prévia, foi identificada alguma rotina que o sistema adquirido pode não atender?'),
+    followUp(['processGapDetails', 'Qual é a rotina e o que o cliente espera que o sistema permita fazer?', 'textarea'], whenYes('processGap')),
     followUp(['improvementTicket', 'Número do chamado de Sugestão de Melhoria (se aberto)', 'text'], whenYes('processGap')),
-    multi('goalTypes', 'O que a implantação precisa resolver?', ['Padronizar processos', 'Integrar vendas e estoque', 'Rastrear lotes', 'Consolidar resultados', 'Automatizar emissão fiscal'])
+    multi('goalTypes', 'O que o cliente espera controlar ou melhorar com o novo sistema?', ['Padronizar processos', 'Integrar vendas e estoque', 'Rastrear lotes', 'Consolidar resultados', 'Automatizar emissão fiscal'])
   ]],
   ['Processo de venda', [
     multi('salesChannels', 'Por quais canais a venda acontece?', ['PDV de loja', 'Balcão', 'Mesa ou comanda', 'Telefone ou WhatsApp', 'Loja virtual', 'Marketplace ou delivery', 'Venda B2B']),
@@ -91,15 +92,15 @@ const survey = [
     multi('salesDiscount', 'Como promoções e descontos são aplicados?', ['Promoção do cadastro', 'Cupom', 'Desconto com limite por perfil', 'Autorização do gerente', 'Sem descontos']),
     multi('salesPayment', 'Quais formas de pagamento são aceitas?', ['Dinheiro', 'Pix', 'Cartão de débito', 'Cartão de crédito', 'Voucher ou vale', 'Boleto ou faturado', 'Pagamento misto']),
     choose('salesClosing', 'Como é feito o fechamento do caixa?', ['Por turno', 'Por operador', 'Diário por loja', 'Sem fechamento de caixa']),
-    ['weightSales', 'Haverá venda por peso (self-service)? Como a balança será usada?', 'radio', ['Sim, com balança integrada ao PDV', 'Sim, com balança sem integração', 'Sim, balança ainda a definir', 'Sim, sem balança na operação', 'Não', 'A validar']],
+    ['weightSales', 'Hoje há venda por peso (self-service)? Como a balança é utilizada?', 'radio', ['Sim, com balança integrada ao PDV', 'Sim, com balança sem integração', 'Sim, balança ainda a definir', 'Sim, sem balança na operação', 'Não', 'A validar']],
     confirmation('waiters', 'Há garçons na operação?'),
     followUp(choose('waiterCommission', 'Qual é a política de comissão dos garçons?', ['Percentual individual sobre as vendas', 'Comissão rateada pela equipe', 'Taxa de serviço com rateio', 'Comissão por meta ou valor fixo', 'Sem comissão']), whenYes('waiters')),
-    followUp(multi('deliveryProviders', 'Quais integrações de delivery já foram contratadas?', ['iFood', 'Rappi', '99Food', 'Delivery Direto', 'Canal próprio integrado', 'Nenhuma contratada']), hasDelivery),
+    followUp(multi('deliveryProviders', 'Quais integrações de delivery já estão contratadas ou em uso?', ['iFood', 'Rappi', '99Food', 'Delivery Direto', 'Canal próprio integrado', 'Nenhuma contratada']), hasDelivery),
     followUp(['deliveryFleet', 'Há motoboys próprios?', 'radio', ['Sim', 'Não', 'Operação mista: próprios e parceiros', 'A validar']], hasDelivery),
     followUp(confirmation('deliveryTracking', 'O delivery usa rastreamento de rotas?'), hasDelivery),
     choose('salesStock', 'Em qual etapa o estoque é baixado?', ['Ao concluir a venda', 'Ao emitir o documento fiscal', 'Na separação ou entrega', 'Em rotina posterior']),
     multi('salesReturns', 'Como são tratadas trocas, devoluções e cancelamentos?', ['Cancelamento antes de concluir', 'Cancelamento fiscal', 'Devolução com retorno ao estoque', 'Troca com crédito', 'Estorno do pagamento', 'Aprovação do responsável']),
-    multi('salesExceptions', 'Quais exceções de venda precisam de tratamento?', ['PDV off-line', 'Divergência de preço', 'Falta de estoque', 'Falha no pagamento', 'Rejeição fiscal'])
+    multi('salesExceptions', 'Quais exceções já ocorrem nas vendas e precisam ser previstas no novo sistema?', ['PDV off-line', 'Divergência de preço', 'Falta de estoque', 'Falha no pagamento', 'Rejeição fiscal'])
   ]],
   ['Controle de acesso no caixa', [
     multi('cashierRoles', 'Quais perfis participam da operação de caixa?', ['Operador de caixa', 'Fiscal de caixa', 'Líder de turno', 'Gerente de loja', 'Supervisor de lojas', 'Retaguarda']),
@@ -112,15 +113,15 @@ const survey = [
     multi('cashierAudit', 'O que deve ficar registrado para conferência?', ['Operador e autorizador', 'Loja, caixa, data e hora', 'Motivo da operação', 'Valor original e valor autorizado', 'Cupom, pedido ou item afetado', 'Relatório de exceções por loja'])
   ], 'Mapeie quem opera, quem autoriza e o que deve ficar registrado. Nunca informe senhas ou PINs.'],
   ['Pagamentos e conciliação', [
-    confirmation('usesTef', 'O cliente utilizará TEF?'),
+    confirmation('usesTef', 'O cliente pretende utilizar TEF no novo sistema?'),
     followUp(['fiservDiscussed', 'Foi alinhada a necessidade de contratação da Fiserv para o TEF, quando aplicável?', 'radio', [...yesNo, 'Não se aplica']], whenYes('usesTef')),
-    confirmation('usesOdhenPOS', 'O cliente utilizará OdhenPOS?'),
+    confirmation('usesOdhenPOS', 'O cliente pretende utilizar OdhenPOS na implantação?'),
     followUp(multi('odhenAcquirers', 'Quais adquirentes serão usadas no OdhenPOS?', ['Rede', 'Cielo', 'Stone', 'Getnet', 'PagBank', 'SafraPay']), whenYes('usesOdhenPOS')),
-    confirmation('usesCardReconciliation', 'Terá conciliador de cartões?'),
+    confirmation('usesCardReconciliation', 'O cliente pretende usar conciliador de cartões?'),
     followUp(confirmation('cardReconciliationHired', 'A conciliadora de cartões já foi contratada?'), whenYes('usesCardReconciliation'))
   ]],
   ['Financeiro', [
-    multi('financialFlow', 'Quais rotinas financeiras estão no escopo?', ['Contas a pagar', 'Contas a receber', 'Conciliação', 'Centro de custo', 'Fechamento por unidade']),
+    multi('financialFlow', 'Quais rotinas financeiras o cliente espera controlar no novo sistema?', ['Contas a pagar', 'Contas a receber', 'Conciliação', 'Centro de custo', 'Fechamento por unidade']),
     confirmation('paymentApproval', 'Os pagamentos precisam de aprovação?'),
     followUp(multi('paymentApprovalRules', 'Como são definidas as alçadas de aprovação dos pagamentos?', ['Por faixa de valor', 'Por centro de custo', 'Por tipo de despesa', 'Por filial ou unidade', 'Por cargo ou perfil', 'Por combinação de critérios']), whenYes('paymentApproval')),
     choose('bankReconciliation', 'Como é feita a conciliação bancária?', ['Manual', 'Importação de extrato OFX', 'Manual e importação OFX', 'Outra integração bancária']),
@@ -158,7 +159,7 @@ const survey = [
     multi('fiscalTransferReconcile', 'O que deve ser conciliado entre fábrica e loja?', ['Pedido interno', 'Quantidades expedidas', 'NF-e autorizada', 'Quantidades recebidas', 'Saldo em trânsito', 'Movimentos de estoque nas duas pontas'])
   ]],
   ['Documentos fiscais de entrada e saída (DFE/DFS)', [
-    confirmation('xmlManifestDiscussed', 'Foi explicada a importação automática de XML com Manifestação do Destinatário?'),
+    confirmation('xmlManifestDiscussed', 'No levantamento, foi explicada a importação automática de XML com Manifestação do Destinatário?'),
     confirmation('usesSupplyAuthorization', 'A operação utiliza AF (Autorização de Fornecimento)?'),
     multi('nonSaleFiscalOperations', 'Quais operações fiscais são realizadas além da venda?', ['Transferência entre filiais', 'Bonificação', 'Doação', 'Devolução a fornecedor', 'Remessa para conserto'])
   ]],
@@ -170,7 +171,7 @@ const survey = [
     choose('accountingClose', 'Onde serão feitos o fechamento de balanço e o balancete?', ['Dentro do Teknisa', 'Em escritório terceirizado', 'Em sistema contábil próprio', 'Parte no Teknisa e parte no escritório']),
     confirmation('importChartOfAccounts', 'Existe um plano de contas padrão a ser importado?'),
     multi('costCenterDimensions', 'Como a empresa apura resultados por centro de custo?', ['Por filial', 'Por departamento', 'Por projeto', 'Por unidade de negócio']),
-    choose('accountingExportStatus', 'O layout de exportação contábil já existe no sistema ou precisa ser customizado?', ['Layout padrão já disponível', 'Layout existente com ajustes', 'Layout novo a customizar']),
+    choose('accountingExportStatus', 'Na análise prévia, o layout de exportação esperado já foi identificado no produto ou requer adaptação?', ['Layout padrão já disponível', 'Layout existente com ajustes', 'Layout novo a customizar']),
     followUp(['accountingExportLayout', 'Nome ou formato do layout de exportação', 'text'], (answers) =>
       ['Layout padrão já disponível', 'Layout existente com ajustes', 'Layout novo a customizar', otherOption].includes(answers.accountingExportStatus)),
     confirmation('drePresented', 'O DRE (Demonstrativo do Resultado do Exercício) foi apresentado ao cliente?')
@@ -192,7 +193,7 @@ const survey = [
     followUp(multi('stockUnitExamples', 'Quais conversões de unidade ocorrem?', ['Caixa para quilograma (CX → KG)', 'Caixa para unidade (CX → UN)', 'Fardo para unidade', 'Quilograma para grama', 'Litro para mililitro']), whenYes('stockUnitConversion')),
     multi('stocktakeFrequency', 'Qual é a periodicidade do inventário?', ['Diária', 'Semanal', 'Quinzenal', 'Mensal', 'Trimestral', 'Semestral', 'Anual', 'Conforme calendário rotativo ou por demanda']),
     confirmation('stockOfflineExplained', 'Foi explicado ao cliente que o controle de estoque depende de conexão, sem operação off-line?'),
-    multi('productionFlow', 'Quais rotinas da fábrica estão no escopo?', ['Receber pedidos de lojas próprias', 'Receber pedidos de lojas franqueadas', 'Consolidar pedidos e programar a produção', 'Ficha técnica', 'Ordem de produção', 'Consumo de insumos', 'Apontamento de produção', 'Qualidade', 'Custo de produção', 'Separar e conferir por pedido', 'Expedir pedidos para as lojas']),
+    multi('productionFlow', 'Quais rotinas a fábrica realiza hoje?', ['Receber pedidos de lojas próprias', 'Receber pedidos de lojas franqueadas', 'Consolidar pedidos e programar a produção', 'Ficha técnica', 'Ordem de produção', 'Consumo de insumos', 'Apontamento de produção', 'Qualidade', 'Custo de produção', 'Separar e conferir por pedido', 'Expedir pedidos para as lojas']),
     multi('reportNeeds', 'Quais indicadores precisam ser acompanhados?', ['Venda por loja e canal', 'Estoque por unidade', 'Perdas', 'Margem', 'Transferências em trânsito', 'Divergências de recebimento']),
     previousSurvey[1][1].find(([key]) => key === 'criticality')
   ]],
@@ -202,10 +203,10 @@ const survey = [
     multi('migrationChecks', 'Como os dados serão validados?', ['Saneamento de duplicidades', 'Carga piloto', 'Conferência de saldos', 'Amostragem de cadastros', 'Aceite por área'])
   ]],
   ['Integrações e requisitos técnicos', [
-    choose('hostingModel', 'Qual é o modelo de hospedagem?', ['SaaS', 'Hosting', 'Local (on-premises)']),
+    choose('hostingModel', 'Qual é o modelo de hospedagem previsto para o novo sistema?', ['SaaS', 'Hosting', 'Local (on-premises)']),
     previousSurvey[3][1][0],
     multi('integrationSystems', 'Quais integrações devem ser avaliadas?', ['PDV', 'Loja virtual', 'Marketplace', 'Pagamentos', 'Fiscal', 'Logística', 'Contabilidade']),
-    multi('technicalNeeds', 'Quais controles técnicos são necessários?', ['Ambiente de homologação', 'Operação off-line', 'Perfis por loja', 'Auditoria', 'Reprocessamento de falhas', 'Monitoramento', 'Retenção de dados']),
+    multi('technicalNeeds', 'Quais controles técnicos o cliente espera ter no novo sistema?', ['Ambiente de homologação', 'Operação off-line', 'Perfis por loja', 'Auditoria', 'Reprocessamento de falhas', 'Monitoramento', 'Retenção de dados']),
     confirmation('nonDeliveryApi', 'Existe alguma API contratada fora de delivery?'),
     followUp(['nonDeliveryApiDetails', 'Qual API foi contratada e para qual finalidade?', 'text'], whenYes('nonDeliveryApi'))
   ]],
@@ -219,15 +220,46 @@ const survey = [
     multi('selfServiceTerminals', 'Serão utilizados terminais de autoatendimento ou autopagamento?', ['TAA (Terminal de Autoatendimento)', 'TAP (Terminal de Autopagamento)']),
     multi('accessDevices', 'Quais leitores ou controles de entrada existem na operação?', ['Catraca', 'Leitor de código de barras', 'Leitor RFID ou crachá']),
     ['inventoryCoverage', 'A lista foi conferida com todas as unidades no escopo?', 'radio', ['Ainda não conferida', 'Conferida parcialmente', 'Conferida em todas as unidades']]
-  ], 'Cadastre um registro por equipamento ou ponto de rede, em cada unidade. Registre o resultado dos testes manuais.', 'infraestrutura'],
+  ], 'Mapeie os equipamentos existentes e os previstos por unidade. Registre testes preliminares quando houver evidência. Deixe os testes futuros como A testar.', 'infraestrutura'],
   ['Homologação e entrada em operação', [
     multi('acceptanceScenarios', 'Quais cenários devem ser homologados?', ['Venda até fechamento de caixa', 'Troca ou devolução', 'Transferência com NF-e', 'Recebimento parcial', 'Conciliação de estoques', 'Rejeição fiscal']),
     multi('trainingGroups', 'Quais equipes precisam de treinamento?', ['Caixa e vendas', 'Gerência de loja', 'Fábrica e expedição', 'Estoque e recebimento', 'Fiscal', 'Suporte']),
-    previousSurvey[4][1].find(([key]) => key === 'cutover'),
+    ['cutover', 'Qual estratégia de entrada em operação está prevista?', 'select', ['Faseada', 'Simultânea', 'Piloto', 'A definir']],
     multi('goLiveCriteria', 'O que deve estar pronto para entrar em operação?', ['Carga validada', 'Aceite dos responsáveis', 'Equipe treinada', 'Plano de contingência', 'Suporte de estabilização']),
     ['notes', 'Observações e exceções do levantamento (opcional)', 'textarea']
-  ]]
+  ], 'Registre os critérios que orientarão a homologação e a entrada em operação quando a implantação começar.']
 ];
+
+const notPracticed = 'O cliente ainda não realiza esta rotina';
+const expectedQuestions = new Set([
+  'date', 'modules', 'unitTypes', 'unitCount', 'processGapDetails', 'goalTypes', 'cashierAudit',
+  'usesTef', 'usesOdhenPOS', 'odhenAcquirers', 'usesCardReconciliation', 'financialFlow',
+  'fiscalTransferGeography', 'fiscalTransferRules', 'fiscalTransferErrors', 'fiscalTransferReconcile',
+  'spedFiscalRoute', 'spedContributionsRoute', 'reinfRoute', 'accountingClose', 'importChartOfAccounts',
+  'accountingExportStatus', 'accountingExportLayout', 'supplierProductCode', 'reportNeeds',
+  'datasets', 'migrationChecks', 'hostingModel', 'integrationRequired', 'integrationSystems',
+  'technicalNeeds', 'selfServiceTerminals', 'acceptanceScenarios', 'trainingGroups', 'cutover', 'goLiveCriteria'
+]);
+const intakeQuestions = new Set([
+  'project', 'company', 'commercialVisitCosts', 'processGap', 'improvementTicket', 'fiservDiscussed',
+  'xmlManifestDiscussed', 'drePresented', 'purchasePortalPresented', 'stockOfflineExplained',
+  'minimumConfigPresented', 'inventoryCoverage', 'notes'
+]);
+const currentFacts = new Set([
+  'hasCsc', 'digitalCertificate', 'fiscalTransferProfile', 'operatingBanks', 'dataSources',
+  'networkType', 'networkWifi', 'internetRedundancy', 'accessDevices',
+  'accountingContracted', 'cardReconciliationHired', 'nonDeliveryApi', 'nonDeliveryApiDetails'
+]);
+const survey = surveySections.map(([title, fields, description, shortcut]) => [
+  title, fields.map(([key, label, type, options, meta]) => {
+    const perspective = expectedQuestions.has(key) ? 'Esperado na implantação'
+      : intakeQuestions.has(key) ? 'Levantamento inicial'
+        : 'Situação atual';
+    const routine = perspective === 'Situação atual' && !currentFacts.has(key);
+    const addNotPracticed = routine && options && (type === 'radio' || type === 'check') && !options.includes('Não');
+    return [key, label, type, addNotPracticed ? [...options, notPracticed] : options, { ...meta, perspective, routine }];
+  }), description, shortcut
+]);
 
 const currentKeys = new Set(survey.flatMap(([, fields]) => fields.map(([key]) => key)));
 const previousFields = previousSurvey.flatMap(([, fields]) => fields).filter(([key]) => !currentKeys.has(key));
