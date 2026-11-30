@@ -4,39 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Demonstração de levantamento de requisitos e acompanhamento de implantação ERP.">
-  <title>Implantação 360° · Demo 0.9</title>
+  <title>Implantação 360° · Demo 0.10</title>
   <meta name="theme-color" content="#020788">
-  <link rel="stylesheet" href="styles.css?v=0.9">
+  <link rel="stylesheet" href="styles.css?v=0.10">
   <script src="survey.js?v=0.9" defer></script>
   <script src="infrastructure.js?v=0.8" defer></script>
   <script src="report-instructions.js?v=0.9" defer></script>
-  <script src="app.js?v=0.9" defer></script>
-  <script src="report.js?v=0.9" defer></script>
+  <script src="app.js?v=0.10" defer></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="pdf.js?v=0.10" defer></script>
+  <script src="report.js?v=0.10" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir ao conteúdo</a>
   <header class="top">
-    <div class="brand">Implantação 360°<small>Gestão de implantação ERP</small></div>
-    <span class="version">Demo 0.9</span>
+    <a class="brand" href="#inicio">Implantação 360°</a>
+    <span class="version">Demo 0.10</span>
   </header>
   <div class="layout">
-    <nav aria-label="Seções da implantação">
-      <a href="#painel" aria-current="page">Visão geral</a>
-      <a href="#levantamento">Levantamento ERP</a>
-      <a href="#relatorio">Relatório</a>
-      <a href="#avaliacao">Avaliação</a>
-      <p id="storage" role="status">Verificando rascunho…</p>
-    </nav>
     <main id="main">
-      <section id="painel" class="screen" aria-labelledby="dashboard-title">
-        <h1 id="dashboard-title" tabindex="-1">Visão geral</h1>
+      <section id="inicio" class="screen landing" aria-labelledby="home-title">
+        <div class="central-panel">
+          <h1 id="home-title" tabindex="-1">Implantação 360°</h1>
+          <a class="button primary central-action" href="#painel">Levantamento de Processos</a>
+        </div>
+      </section>
+      <section id="painel" class="screen" hidden aria-labelledby="dashboard-title">
+        <div class="page-actions"><a href="#inicio">Voltar ao início</a></div>
+        <h1 id="dashboard-title" tabindex="-1">Módulos do levantamento</h1>
         <div class="module-grid" id="module-cards"></div>
       </section>
       <section id="levantamento" class="screen" hidden aria-labelledby="survey-title">
-        <h1 id="survey-title" tabindex="-1">Levantamento de requisitos ERP</h1>
-        <p>Registre como o cliente opera antes da implantação. Use os comentários para detalhes e descreva o funcionamento esperado quando uma rotina ainda não existir ou precisar mudar.</p>
-        <div id="survey-modules" class="survey-modules" role="group" aria-label="Módulos do levantamento"></div>
-        <h2 id="module-title" class="module-title" tabindex="-1"></h2>
+        <div class="page-actions">
+          <a href="#painel">Voltar aos módulos</a>
+          <a href="#relatorio">Ir para o relatório</a>
+        </div>
+        <h1 id="survey-title" tabindex="-1">Levantamento de processos</h1>
+        <div class="survey-context">
+          <h2 id="module-title" class="module-title" tabindex="-1"></h2>
+          <p id="storage" role="status">Verificando rascunho…</p>
+        </div>
         <div id="survey-sections" class="survey-sections" role="group" aria-label="Subgrupos do módulo"></div>
         <div id="survey"></div>
         <div id="survey-controls" class="tools"></div>
@@ -81,33 +88,47 @@
         </div>
       </section>
       <section id="relatorio" class="screen" hidden aria-labelledby="report-title">
-        <div class="section-head report-header"><div><h1 id="report-title" tabindex="-1">Relatório de pré-implantação</h1><p>Implantação 360° · Demo 0.9 · Somente dados fictícios</p></div>
-          <button id="print" class="primary" type="button" disabled>Imprimir / Salvar PDF</button>
-        </div>
-        <div class="card report-controls">
-          <p id="report-offline">A geração integrada depende da conexão com o serviço de IA. Você pode redigir em uma ferramenta de IA e importar o texto final.</p>
-          <div id="report-automatic" class="field" hidden>
-            <label for="report-access">Código de acesso à geração por IA</label>
-            <input id="report-access" type="password" autocomplete="off">
-            <p id="report-provider">Ao gerar, as respostas aplicáveis e os comentários serão enviados ao provedor de IA para redigir o relatório.</p>
-            <button id="generate-report" class="primary" type="button">Gerar relatório com IA</button>
+        <div class="page-actions"><a href="#levantamento">Voltar ao levantamento</a></div>
+        <div id="report-start" class="landing">
+          <div class="central-panel">
+            <h1 id="report-title" tabindex="-1">Relatório de pré-implantação</h1>
+            <button id="generate-report" class="primary central-action" type="button">Gerar Relatório</button>
           </div>
+        </div>
+        <dialog id="report-access-dialog" aria-labelledby="report-access-title">
+          <form id="report-access-form" class="field">
+            <h2 id="report-access-title">Acesso à geração com IA</h2>
+            <label for="report-access">Código de acesso à geração por IA</label>
+            <input id="report-access" type="password" autocomplete="off" required>
+            <p id="report-provider"></p>
+            <div class="tools">
+              <button id="cancel-report-access" type="button">Cancelar</button>
+              <button type="submit" class="primary">Gerar relatório</button>
+            </div>
+          </form>
+        </dialog>
+        <p id="report-status" class="report-status" role="status"></p>
+        <div id="report-fallback" class="report-controls" hidden>
           <details id="report-manual">
-            <summary>Redigir em uma ferramenta de IA e importar o texto</summary>
+            <summary>Importar relatório redigido em outra ferramenta</summary>
             <p>Copie o material do levantamento, cole-o na ferramenta de IA e depois salve o texto redigido abaixo.</p>
             <button id="copy-report-input" type="button">Copiar material para a IA</button>
             <label for="imported-report">Texto do relatório</label>
             <textarea id="imported-report" rows="6"></textarea>
             <button id="save-imported-report" type="button">Salvar texto no relatório</button>
           </details>
-          <p id="report-status" role="status"></p>
         </div>
-        <article id="report" class="card narrative"></article>
-      </section>
-      <section id="avaliacao" class="screen" hidden aria-labelledby="feedback-title">
-        <h1 id="feedback-title" tabindex="-1">Avaliação do coordenador</h1>
-        <p>A avaliação da ferramenta é salva neste navegador.</p>
-        <form id="feedback" class="card" autocomplete="off"></form>
+        <div id="report-result" hidden>
+          <div class="section-head report-header">
+            <h1 id="report-result-title" tabindex="-1">Relatório de pré-implantação</h1>
+            <button id="regenerate-report" type="button">Gerar novamente</button>
+          </div>
+          <article id="report" class="card narrative"></article>
+          <div class="report-actions">
+            <button id="print" type="button">Imprimir</button>
+            <button id="download-pdf" class="primary" type="button">Baixar PDF</button>
+          </div>
+        </div>
       </section>
     </main>
   </div>

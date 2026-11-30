@@ -1,8 +1,8 @@
-# Implantação 360° · Demo 0.9
+# Implantação 360° · Demo 0.10
 
 Aplicação em português para levantamento antes do início da implantação do ERP. Cada pergunta indica se trata da operação atual, do funcionamento esperado ou de um ponto do levantamento inicial. Use o comentário para registrar diferenças, exceções e como o cliente pretende executar ou controlar rotinas que ainda não realiza.
 
-A **Visão geral** dá acesso a Escopo, PDV/Vendas, Estoque, Financeiro, Compras, Fiscal e Contábil, Produção e Infraestrutura. Cada item abre seus próprios subgrupos. **Riscos e pendências** fica em **Escopo** e também é a última etapa da navegação sequencial. O exemplo e a opção de limpar o rascunho estão em **Escopo → Identificação, módulos e unidades**.
+A tela inicial abre **Levantamento de Processos**. Na seleção de módulos, cada cartão ilustrado leva aos seus subgrupos e perguntas. **Riscos e pendências** fica em **Escopo** e também é a última etapa da navegação sequencial. O exemplo e a opção de limpar o rascunho estão em **Escopo → Identificação, módulos e unidades**.
 
 Detalhes condicionais aparecem conforme as respostas e só entram no relatório quando aplicáveis. Em **PDV/Vendas**, registre a quantidade de PDVs por unidade. Em **Infraestrutura**, mantenha o inventário dos equipamentos efetivamente vistoriados.
 
@@ -16,7 +16,7 @@ Ao abrir um rascunho anterior no mesmo endereço, navegador e perfil, **Vendas**
 
 ## Relatório narrativo
 
-O relatório exibe e imprime somente o texto final. Na publicação estática, em **Relatório**, abra **Redigir em uma ferramenta de IA e importar o texto**, copie o material, use uma ferramenta de IA e salve o resultado no campo **Texto do relatório**. O texto é salvo no navegador. Se alterar o levantamento, gere um novo relatório.
+Em **Gerar Relatório**, informe o código de acesso quando solicitado. Após a geração, **Imprimir** abre a impressão e **Baixar PDF** gera um arquivo A4 no navegador. Na publicação estática, o botão oferece a opção de copiar o material para uma ferramenta de IA e importar o texto redigido. O texto é salvo no navegador. Se alterar o levantamento, gere um novo relatório.
 
 ## Executar localmente
 
@@ -45,5 +45,4 @@ O Web Service serve o formulário e a geração no mesmo endereço. Se o endere�
 
 - Use apenas dados fictícios. O exemplo incluído é inventado e parcialmente preenchido para permitir testar o restante do formulário.
 - Cada origem, navegador e perfil mantém seu próprio rascunho. Limpar os dados do navegador pode apagar as respostas. A demo mantém um rascunho por navegador e pressupõe edição em uma aba por vez.
-- A avaliação da ferramenta fica no rascunho, separada do relatório da operação.
 - O código controla o uso da geração por IA. Cadastro de usuários, armazenamento centralizado, sincronização e integrações com o ERP ficam fora da demonstração.

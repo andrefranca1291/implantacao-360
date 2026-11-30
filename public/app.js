@@ -2,7 +2,7 @@
 
 const byId = (id) => document.getElementById(id);
 const storageKey = 'implantacao360.demo.0.2'; // Keep drafts from Demo 0.2 on the same site.
-const emptyDraft = () => ({ answers: {}, items: [], equipment: [], pdvUnits: [], taxEntities: [], feedback: {} });
+const emptyDraft = () => ({ answers: {}, items: [], equipment: [], pdvUnits: [], taxEntities: [] });
 const statusLabel = byId('storage');
 const equipmentPanel = byId('infrastructure-panel');
 const trackingPanel = byId('tracking-panel');
@@ -26,7 +26,7 @@ const surveyShortcuts = new Map();
 
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey));
-  if (stored?.answers && Array.isArray(stored.items) && stored.feedback) {
+  if (stored?.answers && Array.isArray(stored.items)) {
     draft = {
       ...stored,
       equipment: Array.isArray(stored.equipment) ? stored.equipment : [],
@@ -260,11 +260,9 @@ function renderRecords(section, focusIndex) {
 function renderForms() {
   const form = byId('survey');
   const sections = byId('survey-sections');
-  const moduleNav = byId('survey-modules');
   const controls = byId('survey-controls');
   form.replaceChildren();
   sections.replaceChildren();
-  moduleNav.replaceChildren();
   controls.replaceChildren();
   const carriedNotes = previousFields.filter(([key]) => filled(draft.answers[key]) || filled(draft.answers[key + 'Comment']));
   const modules = surveyModules.map((module) => ({ ...module, groups: [...module.groups] }));
@@ -281,7 +279,6 @@ function renderForms() {
   areas.push({ ...tracking, module: scope });
   const panels = new Map();
   const buttons = new Map();
-  const moduleLinks = new Map();
   const extras = new Map([
     ['vistoria', equipmentPanel], ['acompanhamento', trackingPanel],
     ['obrigacoes-fiscais', accountingPanel], ['terminais-pdv', pdvPanel]
@@ -301,10 +298,6 @@ function renderForms() {
     const area = areas[index];
     activeSurveySection = area.id;
     for (const [id, panel] of panels) panel.hidden = id !== area.id;
-    for (const [id, link] of moduleLinks) {
-      if (id === area.module.id) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    }
     byId('module-title').textContent = area.module.title;
     sections.replaceChildren(...area.module.groups.map(({ id }) => {
       const button = buttons.get(id);
@@ -332,13 +325,7 @@ function renderForms() {
     history.replaceState(null, '', '#' + area.id);
   }
 
-  for (const module of modules) {
-    const link = element('a', module.title, 'button');
-    link.href = '#' + module.id;
-    moduleLinks.set(module.id, link);
-    moduleNav.append(link);
-    surveyShortcuts.set(module.id, areas.findIndex((area) => area.module === module));
-  }
+  for (const module of modules) surveyShortcuts.set(module.id, areas.findIndex((area) => area.module === module));
   for (const [index, area] of areas.entries()) {
     const { id, title, fields, description, prefix } = area;
     const group = element('section', undefined, 'card survey-area');
@@ -370,10 +357,6 @@ function renderForms() {
   }
   selectSurveyArea = showArea;
   showArea(Math.max(0, activeIndex()));
-  const feedback = byId('feedback');
-  feedback.replaceChildren();
-  feedback.classList.add('fields');
-  bindForm(feedback, 'feedback', feedbackFields, draft.feedback);
   for (const section of recordLists) renderRecords(section);
   renderEquipment();
   renderTracking();
@@ -412,8 +395,12 @@ const dateLabel = (date) => date ? date.split('-').reverse().join('/') : '';
 
 function renderDashboard() {
   byId('module-cards').replaceChildren(...surveyModules.map(({ id, title }) => {
-    const link = element('a', title, 'module-card');
+    const link = element('a', undefined, 'module-card');
     link.href = '#' + id;
+    const illustration = element('span', undefined, 'module-art');
+    illustration.setAttribute('aria-hidden', 'true');
+    illustration.setAttribute('data-module', id);
+    link.append(illustration, element('span', title, 'module-card-title'));
     return link;
   }));
 }
@@ -424,10 +411,6 @@ function updatePage(moveFocus = false) {
   const hash = shortcut === undefined ? location.hash : '#levantamento';
   const page = screens.find((screen) => '#' + screen.id === hash) || screens[0];
   for (const screen of screens) screen.hidden = screen !== page;
-  for (const link of document.querySelectorAll('nav a')) {
-    if (link.hash === '#' + page.id) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
   if (page.id === 'painel') renderDashboard();
   if (page.id === 'relatorio') renderReport();
   if (shortcut !== undefined) {
@@ -437,7 +420,9 @@ function updatePage(moveFocus = false) {
   }
   if (moveFocus && location.hash !== '#main') {
     window.scrollTo(0, 0);
-    page.querySelector('h1').focus({ preventScroll: true });
+    const heading = page.id === 'relatorio'
+      ? byId(draft.report?.text ? 'report-result-title' : 'report-title') : page.querySelector('h1');
+    heading.focus({ preventScroll: true });
   }
 }
 
@@ -464,7 +449,7 @@ for (const button of document.querySelectorAll('[data-add]')) {
 }
 
 byId('reset').addEventListener('click', () => {
-  if (!window.confirm('Limpar respostas, vistoria, riscos, pendências e avaliação deste navegador?')) return;
+  if (!window.confirm('Limpar o rascunho e o relatório deste navegador?')) return;
   draft = emptyDraft();
   save();
   renderForms();
@@ -519,8 +504,7 @@ byId('example').addEventListener('click', () => {
     items: [
       { type: 'Risco', title: 'Cadastros de teste duplicados', priority: 'Alta', status: 'Aberto', owner: 'Equipe Dados Demo', action: 'Validar a chave de produto antes da carga piloto.' },
       { type: 'Pendência', title: 'Definir roteiro de inventário', priority: 'Média', status: 'Em andamento', owner: 'Equipe Operação Demo' }
-    ],
-    feedback: {}
+    ]
   };
   save();
   renderForms();

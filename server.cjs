@@ -10,7 +10,9 @@ const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
   ['/styles.css', ['styles.css', 'text/css']],
-  ...['survey', 'infrastructure', 'app', 'report-instructions', 'report'].map((name) => [
+  ['/module-illustrations.png', ['module-illustrations.png', 'image/png']],
+  ['/vendor/jspdf.umd.min.js', ['vendor/jspdf.umd.min.js', 'text/javascript']],
+  ...['survey', 'infrastructure', 'app', 'report-instructions', 'report', 'pdf'].map((name) => [
     '/' + name + '.js', [name + '.js', 'text/javascript']
   ])
 ]);
@@ -53,7 +55,10 @@ function createApp({ apiKey, geminiKey, accessCode, model = 'gpt-5-mini' }, requ
       const [filename, contentType] = assets.get(path);
       try {
         const body = await readFile(join(__dirname, 'public', filename));
-        res.writeHead(200, { 'Content-Type': contentType + '; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.writeHead(200, {
+          'Content-Type': contentType.startsWith('text/') ? contentType + '; charset=utf-8' : contentType,
+          'Cache-Control': 'no-cache'
+        });
         return res.end(body);
       } catch {
         return json(res, 500, { error: 'Falha ao carregar a aplicação.' });

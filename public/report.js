@@ -48,18 +48,24 @@ const reportStatus = byId('report-status');
 let serviceAvailable = false;
 let generatingReport = false;
 let copiedReportRevision;
+let sessionAccessCode = '';
+let offerFallback = false;
+const accessDialog = byId('report-access-dialog');
+const passwordField = byId('report-access');
 
 function renderReport() {
   const report = byId('report');
   report.replaceChildren();
   const saved = draft.report;
-  byId('print').disabled = !saved?.text;
-  byId('report-automatic').hidden = !serviceAvailable;
+  byId('report-start').hidden = Boolean(saved?.text);
+  byId('report-result').hidden = !saved?.text;
+  byId('relatorio').setAttribute('aria-labelledby', saved?.text ? 'report-result-title' : 'report-title');
+  byId('report-fallback').hidden = !offerFallback || Boolean(saved?.text);
   byId('generate-report').disabled = generatingReport;
-  if (!saved?.text) {
-    report.append(element('p', 'O relatório em texto aparecerá aqui após a geração ou importação.'));
-    return;
-  }
+  byId('generate-report').textContent = generatingReport ? 'Gerando relatório…' : 'Gerar Relatório';
+  byId('regenerate-report').disabled = generatingReport;
+  byId('print').disabled = byId('download-pdf').disabled = !saved?.text;
+  if (!saved?.text) return;
   const stale = saved.revision !== (draft.revision || 0);
   const source = saved.source === 'ai' ? 'Relatório gerado por IA.' : 'Texto importado.';
   if (stale) report.append(element('p', 'O levantamento foi alterado depois deste relatório. Atualize o texto antes de compartilhá-lo.', 'report-stale'));
@@ -73,6 +79,10 @@ function storeReport(text, source, revision = draft.revision || 0) {
   draft.report = { text, source, revision };
   save({ reportOnly: true });
   renderReport();
+  if (location.hash === '#relatorio') {
+    window.scrollTo(0, 0);
+    byId('report-result-title').focus({ preventScroll: true });
+  }
 }
 
 function reportDataOrMessage() {
@@ -112,17 +122,24 @@ byId('save-imported-report').addEventListener('click', () => {
   reportStatus.textContent = 'Relatório em texto salvo no rascunho.';
 });
 
-byId('generate-report').addEventListener('click', async () => {
+function requestReport() {
   if (generatingReport) return;
-  const data = reportDataOrMessage();
-  if (!data) return;
-  const passwordField = byId('report-access');
-  const access = passwordField.value;
-  if (!access) {
-    reportStatus.textContent = 'Informe o código de acesso à geração por IA.';
-    passwordField.focus();
+  if (!serviceAvailable) {
+    offerFallback = true;
+    renderReport();
+    byId('report-fallback').hidden = false;
+    byId('report-manual').open = true;
+    reportStatus.textContent = 'A geração integrada está indisponível neste endereço. Você pode importar um texto redigido em outra ferramenta.';
     return;
   }
+  const data = reportDataOrMessage();
+  if (!data) return;
+  if (sessionAccessCode) return generateReport(data, sessionAccessCode);
+  accessDialog.showModal();
+  passwordField.focus();
+}
+
+async function generateReport(data, access) {
   const currentDraft = draft;
   const revision = draft.revision || 0;
   generatingReport = true;
@@ -134,13 +151,14 @@ byId('generate-report').addEventListener('click', async () => {
       body: JSON.stringify({ access, data }), signal: AbortSignal.timeout(120000)
     });
     const result = await response.json();
+    if (response.status === 403) sessionAccessCode = '';
     if (!response.ok || !result.text?.trim()) throw new Error(result.error || 'A geração não foi concluída.');
     if (draft !== currentDraft || (draft.revision || 0) !== revision) {
       reportStatus.textContent = 'O rascunho mudou durante a geração. Gere o relatório novamente.';
       return;
     }
     storeReport(result.text, 'ai', revision);
-    passwordField.value = '';
+    sessionAccessCode = access;
     reportStatus.textContent = 'Relatório gerado e salvo no rascunho.';
   } catch (error) {
     reportStatus.textContent = error.name === 'TimeoutError' ? 'A geração demorou demais. Tente novamente.' : error.message;
@@ -148,10 +166,34 @@ byId('generate-report').addEventListener('click', async () => {
     generatingReport = false;
     renderReport();
   }
+}
+
+byId('generate-report').addEventListener('click', requestReport);
+byId('regenerate-report').addEventListener('click', requestReport);
+byId('cancel-report-access').addEventListener('click', () => accessDialog.close());
+accessDialog.addEventListener('close', () => { passwordField.value = ''; });
+byId('report-access-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (generatingReport) return;
+  const data = reportDataOrMessage();
+  const access = passwordField.value;
+  if (!access) return;
+  accessDialog.close();
+  if (data) generateReport(data, access);
 });
 
 byId('print').addEventListener('click', () => {
   if (draft.report?.text) window.print();
+});
+byId('download-pdf').addEventListener('click', () => {
+  const saved = draft.report;
+  if (!saved?.text) return;
+  try {
+    const outdated = saved.revision !== (draft.revision || 0);
+    createReportPdf(saved.text, outdated).save('implantacao-360-relatorio.pdf');
+  } catch {
+    reportStatus.textContent = 'O download do PDF falhou. Você pode usar Imprimir para salvar uma cópia.';
+  }
 });
 
 async function checkReportService() {
@@ -167,7 +209,7 @@ async function checkReportService() {
   } catch {
     serviceAvailable = false;
   }
-  byId('report-offline').hidden = serviceAvailable;
+  offerFallback = !serviceAvailable;
   renderReport();
 }
 

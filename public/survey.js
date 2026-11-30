@@ -321,14 +321,6 @@ const previousFields = previousSurvey.flatMap(([, fields]) => fields).filter(([k
 previousFields.push(['previousModules', 'Opções de módulos de versões anteriores', 'text']);
 previousFields.push(['taxRegime', 'Regime tributário geral informado na Demo 0.6', 'text']);
 
-const feedbackFields = [
-  ['coordinator', 'Identificação do coordenador', 'text'],
-  ['rating', 'Nota geral', 'radio', ['1 — Muito ruim', '2 — Ruim', '3 — Regular', '4 — Boa', '5 — Excelente']],
-  ['clarity', 'Clareza do questionário', 'select', ['Clara', 'Parcialmente clara', 'Pouco clara']],
-  ['coverage', 'Aderência à rotina de implantação', 'select', ['Atende', 'Atende em parte', 'Precisa de revisão']],
-  ['comments', 'Sugestões, dificuldades e perguntas faltantes', 'textarea']
-];
-
 const trackingFields = [
   ['title', 'Título', 'text'],
   ['priority', 'Prioridade', 'select', ['Baixa', 'Média', 'Alta', 'Crítica']],
