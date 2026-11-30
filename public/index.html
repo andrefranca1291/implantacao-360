@@ -11,7 +11,7 @@
   <script src="infrastructure.js?v=0.8" defer></script>
   <script src="report-instructions.js?v=0.8" defer></script>
   <script src="app.js?v=0.8" defer></script>
-  <script src="report.js?v=0.8" defer></script>
+  <script src="report.js?v=0.8.1" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir ao conteúdo</a>
@@ -102,7 +102,7 @@
           <div id="report-automatic" class="field" hidden>
             <label for="report-access">Código de acesso à geração por IA</label>
             <input id="report-access" type="password" autocomplete="off">
-            <p>Ao gerar, as respostas aplicáveis e os comentários serão enviados à OpenAI para redigir o relatório.</p>
+            <p id="report-provider">Ao gerar, as respostas aplicáveis e os comentários serão enviados ao provedor de IA para redigir o relatório.</p>
             <button id="generate-report" class="primary" type="button">Gerar relatório com IA</button>
           </div>
           <details id="report-manual">

@@ -34,9 +34,10 @@ async function readJson(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-function createApp({ apiKey, accessCode, model = 'gpt-5-mini' }, requestModel = fetch) {
+function createApp({ apiKey, geminiKey, accessCode, model = 'gpt-5-mini' }, requestModel = fetch) {
   const accessHash = accessCode ? digest(accessCode) : null;
-  const enabled = Boolean(apiKey && accessHash);
+  const enabled = Boolean((geminiKey || apiKey) && accessHash);
+  const provider = geminiKey ? 'Gemini (Google)' : 'OpenAI';
   let calls = [];
   let busy = false;
 
@@ -46,7 +47,7 @@ function createApp({ apiKey, accessCode, model = 'gpt-5-mini' }, requestModel = 
     res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     const path = req.url.split('?')[0];
 
-    if (req.method === 'GET' && path === '/api/status') return json(res, 200, { ai: enabled });
+    if (req.method === 'GET' && path === '/api/status') return json(res, 200, { ai: enabled, provider: enabled ? provider : null });
     if (req.method === 'GET' && path === '/healthz') return json(res, 200, { ok: true });
     if (req.method === 'GET' && assets.has(path)) {
       const [filename, contentType] = assets.get(path);
@@ -83,22 +84,33 @@ function createApp({ apiKey, accessCode, model = 'gpt-5-mini' }, requestModel = 
     busy = true;
     calls.push(now);
     try {
-      const response = await requestModel('https://api.openai.com/v1/responses', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model, store: false, instructions: reportInstructions, input: JSON.stringify(body.data),
-          max_output_tokens: 12000
-        }),
+      const input = JSON.stringify(body.data);
+      const url = geminiKey
+        ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent'
+        : 'https://api.openai.com/v1/responses';
+      const credentials = geminiKey ? { 'x-goog-api-key': geminiKey } : { Authorization: 'Bearer ' + apiKey };
+      const parameters = geminiKey
+        ? {
+          systemInstruction: { parts: [{ text: reportInstructions }] },
+          contents: [{ role: 'user', parts: [{ text: input }] }],
+          generationConfig: { maxOutputTokens: 12000 }
+        }
+        : { model, store: false, instructions: reportInstructions, input, max_output_tokens: 12000 };
+      const response = await requestModel(url, {
+        method: 'POST', headers: { ...credentials, 'Content-Type': 'application/json' },
+        body: JSON.stringify(parameters),
         signal: AbortSignal.timeout(110000)
       });
+      if (response.status === 429) return json(res, 429, { error: 'A cota de geração do provedor foi atingida. Tente mais tarde.' });
       if (!response.ok) throw new Error('Provider unavailable');
       const result = await response.json();
-      const text = result.output?.filter((item) => item.type === 'message')
-        .flatMap((item) => item.content || [])
-        .filter((item) => item.type === 'output_text')
-        .map((item) => item.text).join('\n\n').trim();
-      if (result.status !== 'completed' || !text) {
+      const candidate = result.candidates?.[0];
+      const complete = geminiKey ? candidate?.finishReason === 'STOP' : result.status === 'completed';
+      const parts = geminiKey ? candidate?.content?.parts?.filter((part) => !part.thought)
+        : result.output?.filter((item) => item.type === 'message')
+          .flatMap((item) => item.content || []).filter((item) => item.type === 'output_text');
+      const text = parts?.map((part) => part.text).filter(Boolean).join(geminiKey ? '' : '\n\n').trim();
+      if (!complete || !text) {
         return json(res, 502, { error: 'A IA não retornou um relatório completo. Tente novamente ou importe um texto redigido.' });
       }
       return json(res, 200, { text });
@@ -113,6 +125,7 @@ function createApp({ apiKey, accessCode, model = 'gpt-5-mini' }, requestModel = 
 if (require.main === module) {
   createApp({
     apiKey: process.env.OPENAI_API_KEY,
+    geminiKey: process.env.GEMINI_API_KEY,
     accessCode: process.env.REPORT_ACCESS_CODE,
     model: process.env.OPENAI_MODEL || undefined
   }).listen(Number(process.env.PORT || 10000), '0.0.0.0');

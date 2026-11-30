@@ -155,7 +155,13 @@ byId('print').addEventListener('click', () => {
 async function checkReportService() {
   try {
     const response = await fetch('/api/status', { signal: AbortSignal.timeout(5000) });
-    serviceAvailable = response.ok && (await response.json()).ai === true;
+    const status = response.ok ? await response.json() : null;
+    serviceAvailable = status?.ai === true;
+    if (serviceAvailable) {
+      const caution = status.provider === 'Gemini (Google)' ? ' Use somente dados fictícios na modalidade gratuita.' : '';
+      byId('report-provider').textContent = 'Ao gerar, as respostas e comentários serão enviados ao provedor '
+        + (status.provider || 'de IA') + ' para redigir o relatório.' + caution;
+    }
   } catch {
     serviceAvailable = false;
   }

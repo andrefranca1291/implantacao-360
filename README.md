@@ -33,8 +33,9 @@ Para testar a geração integrada, configure `OPENAI_API_KEY` e `REPORT_ACCESS_C
 ### Ativar a geração integrada de IA
 
 1. No Render, crie um **Web Service** a partir do mesmo repositório e da branch `demo-0.2`. Escolha **Node**, deixe **Root Directory** vazio e configure **Build Command** como `node --check server.cjs` e **Start Command** como `node server.cjs`. Use Node.js 22 ou superior.
-2. Em **Environment**, configure `OPENAI_API_KEY` com uma chave de um projeto da API com faturamento ativo e acesso a `gpt-5-mini`. Configure também `REPORT_ACCESS_CODE` com um código longo e exclusivo, a ser compartilhado com quem pode gerar relatórios. Se for necessário usar outro modelo com suporte à Responses API, configure `OPENAI_MODEL`.
-3. Em **Health Check Path**, use `/healthz`. Publique o serviço e abra o endereço que o Render informar. Na área **Relatório**, informe o código definido em `REPORT_ACCESS_CODE` e clique em **Gerar relatório com IA**.
+2. Para a modalidade sem cobrança, crie uma chave de um projeto no nível **Free Tier**, com faturamento desativado, no [Google AI Studio](https://aistudio.google.com/api-keys). Em **Environment**, salve a chave como `GEMINI_API_KEY`. A aplicação usa Gemini 3.1 Flash-Lite. Use somente dados fictícios, pois o Google pode usar o conteúdo enviado no nível gratuito para melhorar seus produtos. A cota é definida pelo Google.
+3. Configure também `REPORT_ACCESS_CODE` com um código longo e exclusivo, a ser compartilhado com quem pode gerar relatórios. A alternativa OpenAI usa `OPENAI_API_KEY` e `OPENAI_MODEL` opcional, com faturamento separado. Se ambas as chaves estiverem configuradas, a aplicação usa Gemini sem recorrer à OpenAI em caso de falha.
+4. Em **Health Check Path**, use `/healthz`. Publique o serviço e abra o endereço que o Render informar. Na área **Relatório**, informe o código definido em `REPORT_ACCESS_CODE` e clique em **Gerar relatório com IA**.
 
 O Web Service serve o formulário e a geração no mesmo endereço. Se o endereço for diferente do site estático, os rascunhos armazenados no endereço anterior continuam acessíveis por lá. Use a opção de copiar o material e importar o texto para trabalhar com esses rascunhos. A API recebe apenas os dados aplicáveis e comentários quando o usuário solicita a geração.
 
