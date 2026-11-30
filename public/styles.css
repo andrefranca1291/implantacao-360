@@ -89,6 +89,10 @@ input, select, textarea {
 textarea { resize: vertical; }
 fieldset { margin: 0; padding: 0; border: 0; }
 .choices { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .35rem; }
+.survey-sections { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1rem 0; }
+.survey-sections button { font-size: .9rem; }
+.other-detail { max-width: 36rem; margin-top: .4rem; }
+.other-detail label { display: block; margin-bottom: .3rem; }
 .choice {
   display: flex; align-items: center; gap: .45rem; min-height: 44px;
   padding: .25rem .65rem; border: 1px solid #899bb5; border-radius: .45rem; cursor: pointer;

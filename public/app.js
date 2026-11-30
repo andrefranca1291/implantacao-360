@@ -1,10 +1,12 @@
 'use strict';
 
 const byId = (id) => document.getElementById(id);
-const storageKey = 'implantacao360.demo.0.2';
+const storageKey = 'implantacao360.demo.0.2'; // Keep drafts from Demo 0.2 on the same site.
 const emptyDraft = () => ({ answers: {}, items: [], feedback: {} });
 const statusLabel = byId('storage');
 let draft = emptyDraft();
+const exclusiveOptions = ['Não se aplica', 'A validar'];
+const hasOther = (value) => Array.isArray(value) ? value.includes(otherOption) : value === otherOption;
 
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey));
@@ -36,7 +38,24 @@ function bindForm(form, prefix, fields, values) {
     if (type === 'check' || type === 'radio') {
       const fieldset = element('fieldset', undefined, 'field full');
       const choices = element('div', undefined, 'choices');
+      const inputs = [];
       fieldset.append(element('legend', label), choices);
+      const detail = element('div', undefined, 'other-detail');
+      if (options.includes(otherOption)) {
+        const caption = element('label', 'Especifique a outra opção (opcional)');
+        const custom = element('input');
+        custom.type = 'text';
+        custom.id = id + '-other';
+        caption.htmlFor = custom.id;
+        custom.value = values[key + 'Other'] || '';
+        detail.hidden = !hasOther(values[key]);
+        custom.addEventListener('input', () => {
+          values[key + 'Other'] = custom.value;
+          save();
+        });
+        detail.append(caption, custom);
+        fieldset.append(detail);
+      }
       for (const option of options) {
         const choice = element('label', undefined, 'choice');
         const input = element('input');
@@ -44,10 +63,19 @@ function bindForm(form, prefix, fields, values) {
         input.name = id;
         input.value = option;
         input.checked = type === 'check' ? (values[key] || []).includes(option) : values[key] === option;
+        inputs.push(input);
         input.addEventListener('change', () => {
+          if (type === 'check' && input.checked) {
+            for (const sibling of inputs) {
+              if (sibling !== input && (exclusiveOptions.includes(option) || exclusiveOptions.includes(sibling.value))) {
+                sibling.checked = false;
+              }
+            }
+          }
           values[key] = type === 'check'
-            ? Array.from(choices.querySelectorAll('input:checked'), (checked) => checked.value)
+            ? inputs.filter((choice) => choice.checked).map((choice) => choice.value)
             : input.value;
+          detail.hidden = !hasOther(values[key]);
           save();
         });
         choice.append(input, document.createTextNode(option));
@@ -82,13 +110,32 @@ function bindForm(form, prefix, fields, values) {
 
 function renderForms() {
   const form = byId('survey');
+  const sections = byId('survey-sections');
   form.replaceChildren();
+  sections.replaceChildren();
   for (const [index, [title, fields]] of survey.entries()) {
     const group = element('section', undefined, 'card');
     const grid = element('div', undefined, 'fields');
-    group.append(element('h2', title), grid);
+    const heading = element('h2', title);
+    heading.tabIndex = -1;
+    const jump = element('button', title);
+    jump.type = 'button';
+    jump.addEventListener('click', () => {
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
+    });
+    sections.append(jump);
+    group.append(heading, grid);
     bindForm(grid, 'area-' + index, fields, draft.answers);
     form.append(group);
+  }
+  const carriedNotes = previousFields.filter(([key]) => filled(draft.answers[key]));
+  if (carriedNotes.length) {
+    const previous = element('section', undefined, 'card');
+    const fields = element('div', undefined, 'fields');
+    previous.append(element('h2', 'Anotações da Demo 0.2'), fields);
+    bindForm(fields, 'legacy', carriedNotes, draft.answers);
+    form.append(previous);
   }
   const feedback = byId('feedback');
   feedback.replaceChildren();
@@ -179,7 +226,11 @@ function reportGroup(title, fields, data, emptyMessage) {
     const value = data[key];
     if (!filled(value)) continue;
     const row = element('div', undefined, 'report-row');
-    const formatted = Array.isArray(value) ? value.join(', ') : type === 'date' ? dateLabel(value) : value;
+    const custom = data[key + 'Other']?.trim();
+    const options = (Array.isArray(value) ? value : [value]).map((option) => option === otherOption && custom
+      ? otherOption + ' (' + custom + ')'
+      : option);
+    const formatted = type === 'date' ? dateLabel(value) : options.join(', ');
     row.append(element('dt', label), element('dd', formatted));
     list.append(row);
     count++;
@@ -194,6 +245,9 @@ function renderReport() {
   report.replaceChildren(element('p', answered(fields) + ' de ' + fields.length + ' perguntas respondidas · ' + openItems().length + ' registros em aberto.', 'report-summary'));
   for (const [title, questions] of survey) {
     report.append(reportGroup(title, questions, draft.answers, 'Área sem respostas.'));
+  }
+  if (previousFields.some(([key]) => filled(draft.answers[key]))) {
+    report.append(reportGroup('Anotações da Demo 0.2', previousFields, draft.answers, ''));
   }
   report.append(element('h2', 'Riscos e pendências'));
   if (!draft.items.length) report.append(element('p', 'Nenhum registro adicionado.'));
@@ -245,10 +299,17 @@ byId('example').addEventListener('click', () => {
   draft = {
     answers: {
       project: 'Projeto Horizonte Azul', company: 'Comercial Horizonte Azul (empresa fictícia)',
-      phase: 'Descoberta', units: 'Uma unidade demonstrativa e 12 usuários de teste.',
-      modules: ['Compras', 'Estoque', 'Financeiro'],
-      goals: 'Conciliar todos os saldos do cenário de homologação.',
-      current: 'Recebimentos registrados em planilhas de teste.',
+      phase: 'Descoberta', unitTypes: ['Fábrica', 'Lojas próprias'],
+      modules: ['Compras', 'Estoque', 'Vendas', 'Fiscal', 'Produção'],
+      goalTypes: ['Integrar vendas e estoque', 'Rastrear lotes'],
+      salesChannels: ['PDV de loja', 'Telefone ou WhatsApp'],
+      salesIntake: ['Direto no PDV/ERP'], salesPayment: ['Pix', 'Cartão de crédito'],
+      salesDocuments: ['NFC-e'], salesStock: 'Ao concluir a venda',
+      replenishment: 'Pedido da loja', transferRoute: 'Fábrica direto para a loja',
+      transferPicking: ['Quantidade por loja', 'Lote e validade'],
+      transferReceipt: ['Conferência por NF-e', 'Validação de quantidades'],
+      fiscalTransferIssue: 'A partir do pedido de transferência no ERP',
+      fiscalTransferFiles: ['DANFE com a carga', 'XML importado no destino'],
       datasets: ['Produtos', 'Saldos de estoque'], integrationRequired: 'A definir',
       cutover: 'Piloto', criticality: 'Alta'
     },

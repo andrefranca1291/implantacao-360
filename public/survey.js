@@ -1,7 +1,7 @@
 'use strict';
 
 // id, pergunta, tipo de resposta e opções (quando aplicável).
-const survey = [
+const previousSurvey = [
   ['Contexto e escopo', [
     ['project', 'Nome do projeto fictício', 'text'],
     ['company', 'Organização fictícia e segmento', 'text'],
@@ -50,6 +50,82 @@ const survey = [
     ['notes', 'Observações e pontos a validar', 'textarea']
   ]]
 ];
+
+const otherOption = 'Outra opção';
+const choose = (id, question, options) => [id, question, 'radio', [...options, 'Não se aplica', 'A validar', otherOption]];
+const multi = (id, question, options) => [id, question, 'check', [...options, 'Não se aplica', 'A validar', otherOption]];
+
+const survey = [
+  ['Contexto e escopo', [
+    ...previousSurvey[0][1].filter(([key]) => ['project', 'company', 'date', 'phase', 'modules'].includes(key)),
+    multi('unitTypes', 'Quais unidades fazem parte do escopo?', ['Fábrica', 'Centro de distribuição', 'Lojas próprias', 'Franquias']),
+    multi('goalTypes', 'O que a implantação precisa resolver?', ['Padronizar processos', 'Integrar vendas e estoque', 'Rastrear lotes', 'Consolidar resultados', 'Automatizar emissão fiscal'])
+  ]],
+  ['Processo de venda', [
+    multi('salesChannels', 'Por quais canais a venda acontece?', ['PDV de loja', 'Balcão', 'Mesa ou comanda', 'Telefone ou WhatsApp', 'Loja virtual', 'Marketplace ou delivery', 'Venda B2B']),
+    multi('salesIntake', 'Onde o pedido é registrado?', ['Direto no PDV/ERP', 'Aplicativo integrado', 'Portal B2B', 'Planilha ou papel com digitação posterior']),
+    multi('salesFlows', 'Quais modalidades de atendimento as lojas usam?', ['Venda imediata', 'Encomenda', 'Retirada na loja', 'Entrega própria', 'Entrega por parceiro', 'Consumo no local']),
+    choose('salesPricing', 'Como o preço é definido?', ['Tabela única da rede', 'Tabela por loja', 'Tabela por canal ou cliente', 'Preço calculado na venda']),
+    multi('salesDiscount', 'Como promoções e descontos são aplicados?', ['Promoção do cadastro', 'Cupom', 'Desconto com limite por perfil', 'Autorização do gerente', 'Sem descontos']),
+    multi('salesPayment', 'Quais formas de pagamento são aceitas?', ['Dinheiro', 'Pix', 'Cartão de débito', 'Cartão de crédito', 'Voucher ou vale', 'Boleto ou faturado', 'Pagamento misto']),
+    choose('salesClosing', 'Como é feito o fechamento do caixa?', ['Por turno', 'Por operador', 'Diário por loja', 'Sem fechamento de caixa']),
+    multi('salesDocuments', 'Quais documentos são emitidos na venda?', ['NFC-e', 'NF-e', 'Documento fiscal integrado ao canal', 'Recibo ou comprovante adicional']),
+    choose('salesStock', 'Em qual etapa o estoque é baixado?', ['Ao concluir a venda', 'Ao emitir o documento fiscal', 'Na separação ou entrega', 'Em rotina posterior']),
+    multi('salesReturns', 'Como são tratadas trocas, devoluções e cancelamentos?', ['Cancelamento antes de concluir', 'Cancelamento fiscal', 'Devolução com retorno ao estoque', 'Troca com crédito', 'Estorno do pagamento', 'Aprovação do responsável']),
+    multi('salesExceptions', 'Quais exceções de venda precisam de tratamento?', ['PDV off-line', 'Divergência de preço', 'Falta de estoque', 'Falha no pagamento', 'Rejeição fiscal'])
+  ]],
+  ['Fluxo da fábrica para as lojas', [
+    choose('replenishment', 'O que dispara a reposição das lojas?', ['Pedido da loja', 'Estoque mínimo', 'Previsão de demanda', 'Programação fixa da fábrica', 'Combinação de critérios']),
+    choose('transferRoute', 'Por qual rota os produtos chegam às lojas?', ['Fábrica direto para a loja', 'Fábrica → centro de distribuição → loja', 'Rotas diretas e via centro de distribuição']),
+    choose('transferCadence', 'Com que frequência ocorrem as expedições?', ['Diárias', 'Em dias fixos da semana', 'Conforme demanda', 'Com frequência diferente por loja']),
+    multi('transferOrder', 'Como é registrada e liberada a solicitação?', ['Solicitação no ERP', 'Pedido interno da loja', 'Programação central', 'Aprovação da fábrica ou do CD', 'Registro manual']),
+    multi('transferPicking', 'O que é controlado na separação?', ['Quantidade por loja', 'Lote e validade', 'Código de barras', 'Pesagem', 'Conferência antes da expedição', 'Volume e embalagem']),
+    multi('transferTransport', 'Como ocorre o transporte?', ['Frota própria', 'Transportadora', 'Retirada pela loja', 'Roteirização por região', 'Controle de temperatura', 'Registro de entrega']),
+    choose('transferOriginStock', 'Quando ocorre a baixa no estoque da origem?', ['Na expedição', 'Na autorização do documento fiscal', 'Após confirmação do recebimento', 'Em lançamento manual']),
+    choose('transferTransit', 'Como os produtos em trânsito são controlados?', ['Estoque em trânsito no ERP', 'Status no pedido', 'Planilha ou controle manual', 'Sem controle em trânsito']),
+    multi('transferReceipt', 'Como a loja recebe e confere os produtos?', ['Conferência por pedido', 'Conferência por NF-e', 'Leitura de código de barras', 'Validação de quantidades', 'Validação de lote e validade', 'Aceite parcial']),
+    choose('transferDestinationStock', 'Quando a loja dá entrada no estoque?', ['Após conferência física', 'Na importação do XML', 'Na confirmação da transferência no ERP', 'Por lançamento posterior']),
+    multi('transferDiscrepancies', 'Como são tratadas faltas, sobras e avarias?', ['Registro de divergência', 'Aprovação de ajuste', 'Complemento de envio', 'Devolução à origem', 'Segregação de produto avariado'])
+  ]],
+  ['Notas fiscais de transferência', [
+    choose('fiscalTransferProfile', 'Qual é o vínculo entre os estabelecimentos envolvidos?', ['Mesma titularidade', 'Titularidades distintas', 'Há casos dos dois tipos']),
+    multi('fiscalTransferGeography', 'Quais trajetos precisam ser mapeados fiscalmente?', ['Dentro da mesma UF', 'Entre UFs', 'Via centro de distribuição', 'Retorno da loja para a origem']),
+    choose('fiscalTransferIssue', 'Como a emissão da NF-e de transferência é iniciada?', ['A partir do pedido de transferência no ERP', 'A partir da expedição confirmada', 'Digitação manual', 'Sistema fiscal integrado']),
+    choose('fiscalTransferMoment', 'Quando a autorização da NF-e é conferida no fluxo atual?', ['Antes de liberar a carga', 'Na finalização da expedição', 'Em conferência separada', 'O fluxo varia por estabelecimento']),
+    multi('fiscalTransferRules', 'Quais pontos devem ser validados com a equipe fiscal?', ['Natureza da operação e CFOP', 'Tributação e créditos', 'Valor dos itens', 'Cadastro de origem e destino', 'Vínculo com o pedido', 'Tratamento de devolução']),
+    multi('fiscalTransferFiles', 'Como os documentos acompanham a transferência?', ['DANFE com a carga', 'XML disponível no ERP', 'XML enviado à loja', 'XML importado no destino', 'Consulta pela chave da NF-e']),
+    multi('fiscalTransferErrors', 'Quais exceções fiscais precisam de fluxo definido?', ['Rejeição e reprocessamento', 'Contingência', 'Cancelamento', 'Correção quando aplicável', 'Devolução ou retorno', 'Divergência entre NF-e e mercadoria']),
+    multi('fiscalTransferReconcile', 'O que deve ser conciliado entre fábrica e loja?', ['Pedido interno', 'Quantidades expedidas', 'NF-e autorizada', 'Quantidades recebidas', 'Saldo em trânsito', 'Movimentos de estoque nas duas pontas'])
+  ]],
+  ['Compras, estoque e demais processos', [
+    multi('purchaseFlow', 'Quais etapas fazem parte de compras?', ['Solicitação', 'Cotação', 'Aprovação', 'Pedido', 'Recebimento', 'Conferência fiscal']),
+    multi('stockControl', 'Quais controles de estoque são usados?', ['Depósitos por unidade', 'Lote e validade', 'Inventário cíclico', 'Inventário geral', 'Rastreabilidade', 'Controle de perdas']),
+    multi('financialFlow', 'Quais rotinas financeiras estão no escopo?', ['Contas a pagar', 'Contas a receber', 'Conciliação', 'Centro de custo', 'Fechamento por unidade']),
+    multi('productionFlow', 'Quais rotinas da fábrica estão no escopo?', ['Ficha técnica', 'Ordem de produção', 'Consumo de insumos', 'Apontamento de produção', 'Qualidade', 'Custo de produção']),
+    multi('reportNeeds', 'Quais indicadores precisam ser acompanhados?', ['Venda por loja e canal', 'Estoque por unidade', 'Perdas', 'Margem', 'Transferências em trânsito', 'Divergências de recebimento']),
+    previousSurvey[1][1].find(([key]) => key === 'criticality')
+  ]],
+  ['Dados e migração', [
+    previousSurvey[2][1][0],
+    multi('migrationSources', 'De onde vêm os dados?', ['ERP atual', 'PDV', 'Planilhas', 'Sistema fiscal', 'Banco de dados legado']),
+    multi('migrationChecks', 'Como os dados serão validados?', ['Saneamento de duplicidades', 'Carga piloto', 'Conferência de saldos', 'Amostragem de cadastros', 'Aceite por área'])
+  ]],
+  ['Integrações e requisitos técnicos', [
+    previousSurvey[3][1][0],
+    multi('integrationSystems', 'Quais integrações devem ser avaliadas?', ['PDV', 'Loja virtual', 'Marketplace', 'Pagamentos', 'Fiscal', 'Logística', 'Contabilidade']),
+    multi('technicalNeeds', 'Quais controles técnicos são necessários?', ['Ambiente de homologação', 'Operação off-line', 'Perfis por loja', 'Auditoria', 'Reprocessamento de falhas', 'Monitoramento', 'Retenção de dados'])
+  ]],
+  ['Homologação e entrada em operação', [
+    multi('acceptanceScenarios', 'Quais cenários devem ser homologados?', ['Venda até fechamento de caixa', 'Troca ou devolução', 'Transferência com NF-e', 'Recebimento parcial', 'Conciliação de estoques', 'Rejeição fiscal']),
+    multi('trainingGroups', 'Quais equipes precisam de treinamento?', ['Caixa e vendas', 'Gerência de loja', 'Fábrica e expedição', 'Estoque e recebimento', 'Fiscal', 'Suporte']),
+    previousSurvey[4][1].find(([key]) => key === 'cutover'),
+    multi('goLiveCriteria', 'O que deve estar pronto para entrar em operação?', ['Carga validada', 'Aceite dos responsáveis', 'Equipe treinada', 'Plano de contingência', 'Suporte de estabilização']),
+    ['notes', 'Observações e exceções do levantamento (opcional)', 'textarea']
+  ]]
+];
+
+const currentKeys = new Set(survey.flatMap(([, fields]) => fields.map(([key]) => key)));
+const previousFields = previousSurvey.flatMap(([, fields]) => fields).filter(([key]) => !currentKeys.has(key));
 
 const feedbackFields = [
   ['coordinator', 'Identificação fictícia do coordenador', 'text'],
