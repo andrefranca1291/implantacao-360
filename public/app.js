@@ -2,12 +2,12 @@
 
 const byId = (id) => document.getElementById(id);
 const storageKey = 'implantacao360.demo.0.2'; // Keep drafts from Demo 0.2 on the same site.
-const emptyDraft = () => ({ answers: {}, items: [], equipment: [], feedback: {} });
+const emptyDraft = () => ({ answers: {}, items: [], equipment: [], pdvUnits: [], feedback: {} });
 const statusLabel = byId('storage');
 const equipmentPanel = byId('infrastructure-panel');
 const trackingPanel = byId('tracking-panel');
 let draft = emptyDraft();
-const exclusiveOptions = ['Não se aplica', 'A validar'];
+const exclusiveOptions = ['Não se aplica', 'A validar', 'Nenhuma contratada'];
 const hasOther = (value) => Array.isArray(value) ? value.includes(otherOption) : value === otherOption;
 let activeSurveySection = 0;
 let selectSurveyArea;
@@ -16,7 +16,11 @@ const surveyShortcuts = new Map();
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey));
   if (stored?.answers && Array.isArray(stored.items) && stored.feedback) {
-    draft = { ...stored, equipment: Array.isArray(stored.equipment) ? stored.equipment : [] };
+    draft = {
+      ...stored,
+      equipment: Array.isArray(stored.equipment) ? stored.equipment : [],
+      pdvUnits: Array.isArray(stored.pdvUnits) ? stored.pdvUnits : []
+    };
     if (Array.isArray(draft.answers.modules)) {
       const renamed = draft.answers.modules.map((module) => module === 'Vendas' ? 'PDV/Vendas' : module);
       const retired = renamed.filter((module) => !moduleOptions.includes(module));
@@ -50,15 +54,43 @@ function element(tag, text, className) {
   return node;
 }
 
+const isApplicable = (field, values) => !field[4]?.when || Boolean(field[4].when(values));
+
 function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Selecione' } = {}) {
-  for (const [key, label, type, options] of fields) {
+  const conditional = [];
+  const refreshVisibility = () => {
+    for (const [node, field] of conditional) node.hidden = !isApplicable(field, values);
+  };
+  const commit = () => {
+    refreshVisibility();
+    onInput?.();
+    save();
+  };
+  for (const fieldDefinition of fields) {
+    const [key, label, type, options, meta] = fieldDefinition;
     const id = prefix + '-' + key;
+    const fieldHelp = (node, caption) => {
+      if (meta?.hint) {
+        const hint = element('p', meta.hint, 'field-help');
+        hint.id = id + '-help';
+        node.append(hint);
+        caption.setAttribute('aria-describedby', hint.id);
+      }
+      if (meta?.link) {
+        const link = element('a', meta.linkLabel, 'field-help');
+        link.href = meta.link;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        node.append(link);
+      }
+    };
     if (type === 'check' || type === 'radio') {
       const exclusive = key === 'modules' ? ['A definir'] : exclusiveOptions;
       const fieldset = element('fieldset', undefined, 'field full');
       const choices = element('div', undefined, 'choices');
       const inputs = [];
       fieldset.append(element('legend', label), choices);
+      fieldHelp(fieldset, fieldset);
       const detail = element('div', undefined, 'other-detail');
       if (options.includes(otherOption)) {
         const caption = element('label', 'Especifique a outra opção (opcional)');
@@ -71,7 +103,7 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
         detail.hidden = !hasOther(values[key]);
         custom.addEventListener('input', () => {
           values[key + 'Other'] = custom.value;
-          save();
+          commit();
         });
         detail.append(caption, custom);
         fieldset.append(detail);
@@ -96,12 +128,13 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
             ? inputs.filter((choice) => choice.checked).map((choice) => choice.value)
             : input.value;
           detail.hidden = !hasOther(values[key]);
-          save();
+          commit();
         });
         choice.append(input, document.createTextNode(option));
         choices.append(choice);
       }
       form.append(fieldset);
+      if (meta?.when) conditional.push([fieldset, fieldDefinition]);
       continue;
     }
     const field = element('div', undefined, type === 'textarea' ? 'field full' : 'field');
@@ -112,6 +145,10 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
     input.autocomplete = 'off';
     if (type === 'textarea') input.rows = 3;
     if (input.tagName === 'INPUT') input.type = type;
+    if (type === 'number') {
+      input.min = '0';
+      input.step = '1';
+    }
     if (type === 'select') {
       for (const option of ['', ...options]) {
         const entry = element('option', option || placeholder);
@@ -121,13 +158,16 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
     }
     input.value = values[key] || '';
     input.addEventListener('input', () => {
+      if (type === 'number' && input.validity && !input.validity.valid) return;
       values[key] = input.value;
-      onInput?.();
-      save();
+      commit();
     });
     field.append(caption, input);
+    fieldHelp(field, input);
     form.append(field);
+    if (meta?.when) conditional.push([field, fieldDefinition]);
   }
+  refreshVisibility();
 }
 
 function renderForms() {
@@ -209,6 +249,7 @@ function renderForms() {
   feedback.replaceChildren();
   feedback.classList.add('fields');
   bindForm(feedback, 'feedback', feedbackFields, draft.feedback);
+  renderPdvUnits();
   renderEquipment();
   renderTracking();
 }
@@ -242,12 +283,13 @@ function renderTracking(focusIndex) {
 }
 
 const filled = (value) => Array.isArray(value) ? value.length > 0 : Boolean(value?.trim());
-const answered = (fields) => fields.filter(([key]) => filled(draft.answers[key])).length;
+const applicableQuestions = (fields) => fields.filter((field) => isApplicable(field, draft.answers));
+const answered = (applicable) => applicable.filter(([key]) => filled(draft.answers[key])).length;
 const openItems = () => draft.items.filter((item) => item.status !== 'Concluído');
 const dateLabel = (date) => date ? date.split('-').reverse().join('/') : '';
 
 function renderDashboard() {
-  const fields = survey.flatMap(([, questions]) => questions);
+  const fields = applicableQuestions(survey.flatMap(([, questions]) => questions));
   const open = openItems();
   byId('project').textContent = draft.answers.project || 'Levantamento de requisitos e acompanhamento do projeto.';
   const metrics = byId('metrics');
@@ -270,8 +312,9 @@ function renderDashboard() {
     const bar = element('progress');
     bar.id = 'progress-' + index;
     label.htmlFor = bar.id;
-    bar.max = questions.length;
-    bar.value = answered(questions);
+    const applicable = applicableQuestions(questions);
+    bar.max = applicable.length;
+    bar.value = answered(applicable);
     row.append(label, bar, element('span', bar.value + '/' + bar.max));
     progress.append(row);
   }
@@ -292,9 +335,10 @@ function reportGroup(title, fields, data, emptyMessage) {
   section.append(element('h2', title));
   const list = element('dl');
   let count = 0;
-  for (const [key, label, type] of fields) {
+  for (const field of fields) {
+    const [key, label, type] = field;
     const value = data[key];
-    if (!filled(value)) continue;
+    if (!isApplicable(field, data) || !filled(value)) continue;
     const row = element('div', undefined, 'report-row');
     const custom = data[key + 'Other']?.trim();
     const options = (Array.isArray(value) ? value : [value]).map((option) => option === otherOption && custom
@@ -311,7 +355,7 @@ function reportGroup(title, fields, data, emptyMessage) {
 
 function renderReport() {
   const report = byId('report');
-  const fields = survey.flatMap(([, questions]) => questions);
+  const fields = applicableQuestions(survey.flatMap(([, questions]) => questions));
   report.replaceChildren(element('p', answered(fields) + ' de ' + fields.length + ' perguntas respondidas · ' + openItems().length + ' registros em aberto.', 'report-summary'));
   for (const [title, questions, , shortcut] of survey) {
     report.append(reportGroup(title, questions, draft.answers, 'Área sem respostas.'));
@@ -355,6 +399,11 @@ byId('add-equipment').addEventListener('click', () => {
   draft.equipment.push({});
   save();
   renderEquipment(draft.equipment.length - 1);
+});
+byId('add-pdv-unit').addEventListener('click', () => {
+  draft.pdvUnits.push({});
+  save();
+  renderPdvUnits(draft.pdvUnits.length - 1);
 });
 for (const button of document.querySelectorAll('[data-add]')) {
   button.addEventListener('click', () => {
@@ -402,6 +451,7 @@ byId('example').addEventListener('click', () => {
       datasets: ['Produtos', 'Saldos de estoque'], integrationRequired: 'A definir',
       cutover: 'Piloto', criticality: 'Alta', inventoryCoverage: 'Conferida parcialmente'
     },
+    pdvUnits: [{ unit: 'Loja Demo', count: '2' }],
     equipment: [
       {
         type: 'Leitor de código de barras', label: 'LEITOR-01', unit: 'Loja Demo', location: 'Caixa 1',

@@ -57,6 +57,19 @@ const equipmentChecks = {
     ['connection', 'Instalação e comunicação com o terminal'],
     ['read', 'Leitura de amostras e identificação correta no ERP/PDV']
   ],
+  'Leitor RFID ou crachá': [
+    ['connection', 'Comunicação com o terminal ou controle de acesso'],
+    ['read', 'Leitura de cartão ou crachá de teste no fluxo previsto']
+  ],
+  'Catraca': [
+    ['connection', 'Comunicação com o sistema de controle de acesso'],
+    ['release', 'Leitura e liberação de acesso no fluxo de teste']
+  ],
+  'TAA ou TAP': [
+    ['compatibility', 'Sistema operacional, aplicativo e periféricos compatíveis'],
+    ['network', 'Conexão de rede no local de uso'],
+    ['workflow', 'Fluxo de autoatendimento ou autopagamento testado']
+  ],
   'Balança': [
     ['connection', 'Comunicação com o terminal, quando integrada'],
     ['weight', 'Peso de teste e unidade de medida conferidos no ERP/PDV']
@@ -86,11 +99,27 @@ const equipmentFields = [
   ['label', 'Identificação do item (ex. PDV-01)', 'text'],
   ['unit', 'Unidade', 'text'],
   ['location', 'Local ou caixa (opcional)', 'text'],
+  followUp(['model', 'Marca e modelo do equipamento', 'text'], (device) => [
+    'Impressora fiscal (ECF)', 'Impressora de cupom ou DANFE (não fiscal)',
+    'Impressora de etiquetas ou de produção', 'Catraca'
+  ].includes(device.type)),
+  followUp(['productionDestination', 'Uso da impressora', 'check', ['Cozinha', 'Bar', 'Etiquetas', 'A validar']], (device) =>
+    device.type === 'Impressora de etiquetas ou de produção'),
+  followUp(['printerConnection', 'Conexão da impressora de produção', 'select', ['Ethernet (rede cabeada)', 'USB', 'Wi-Fi', 'Outra conexão', 'A validar']], (device) =>
+    device.type === 'Impressora de etiquetas ou de produção'),
+  followUp(['terminalMode', 'Modalidade do terminal', 'select', ['TAA (Terminal de Autoatendimento)', 'TAP (Terminal de Autopagamento)', 'TAA e TAP', 'A validar']], (device) =>
+    device.type === 'TAA ou TAP'),
+  followUp(['terminalOs', 'Sistema operacional do terminal', 'select', ['Android', 'Windows', 'Outro', 'A validar']], (device) =>
+    device.type === 'TAA ou TAP'),
   ['verifiedBy', 'Responsável pela vistoria (opcional)', 'text'],
   ['verifiedOn', 'Data da vistoria (opcional)', 'date'],
   ['notes', 'Observações ou correção necessária (opcional)', 'textarea']
 ];
 const checkOptions = ['Aprovado', 'Reprovado', 'Não se aplica'];
+const pdvUnitFields = [
+  ['unit', 'Unidade', 'text'],
+  ['count', 'Quantidade de PDVs', 'number']
+];
 const checksFor = (device) => Object.hasOwn(equipmentChecks, device.type) ? equipmentChecks[device.type] : [];
 const resultsFor = (device) => device.results?.[device.type] || {};
 
@@ -112,6 +141,28 @@ function equipmentSummary(equipment) {
   const validatedLabel = counts.Validado === 1 ? 'validado' : 'validados';
   return equipment.length + ' ' + itemLabel + ' · ' + counts.Validado + ' ' + validatedLabel + ' · '
     + counts['Com falha'] + ' com falha · ' + counts['A validar'] + ' a validar';
+}
+
+function renderPdvUnits(focusIndex) {
+  const list = byId('pdv-unit-list');
+  const add = byId('add-pdv-unit');
+  list.replaceChildren();
+  for (const [index, unit] of draft.pdvUnits.entries()) {
+    const row = element('div', undefined, 'fields pdv-unit');
+    const remove = element('button', 'Remover unidade', 'danger');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', 'Remover linha de quantidade de PDVs ' + (index + 1));
+    remove.addEventListener('click', () => {
+      if ((filled(unit.unit) || filled(unit.count)) && !window.confirm('Remover esta linha da quantidade de PDVs?')) return;
+      draft.pdvUnits.splice(index, 1);
+      save();
+      renderPdvUnits(Math.min(index, draft.pdvUnits.length - 1));
+    });
+    bindForm(row, 'pdv-unit-' + index, pdvUnitFields, unit);
+    row.append(remove);
+    list.append(row);
+  }
+  if (focusIndex !== undefined) (byId('pdv-unit-' + focusIndex + '-unit') || add).focus();
 }
 
 function renderEquipment(focusIndex) {
@@ -185,6 +236,12 @@ function renderEquipment(focusIndex) {
 }
 
 function appendEquipmentReport(report) {
+  report.append(element('h2', 'Quantidade de PDVs por unidade'));
+  const recordedUnits = draft.pdvUnits.filter((unit) => filled(unit.unit) || filled(unit.count));
+  if (!recordedUnits.length) report.append(element('p', 'Nenhuma quantidade registrada.'));
+  for (const [index, unit] of recordedUnits.entries()) {
+    report.append(reportGroup('Unidade ' + (index + 1), pdvUnitFields, unit, ''));
+  }
   report.append(element('h2', 'Inventário e resultados de infraestrutura'));
   report.append(element('p', equipmentSummary(draft.equipment)));
   for (const [index, device] of draft.equipment.entries()) {

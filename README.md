@@ -1,6 +1,8 @@
-# Implantação 360° · Demo 0.5
+# Implantação 360° · Demo 0.6
 
 Aplicação estática em português para levantamento de requisitos e gestão de implantação ERP. O formulário mostra uma área por vez e termina em **Riscos e pendências**.
+
+Detalhes condicionais aparecem conforme as respostas e só entram no relatório e no progresso quando aplicáveis. Em **Infraestrutura e validação técnica**, registre a quantidade de PDVs por unidade e mantenha um inventário separado dos equipamentos efetivamente vistoriados.
 
 Em **Infraestrutura e validação técnica**, cadastre um registro por equipamento ou ponto de rede em cada unidade fictícia. Selecione o tipo para abrir o checklist e registre os resultados dos testes manuais. O painel resume os registros por situação, e o relatório inclui a lista e os resultados. A confirmação de cobertura indica se a lista foi conferida com todas as unidades no escopo.
 

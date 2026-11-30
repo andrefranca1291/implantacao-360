@@ -54,23 +54,43 @@ const otherOption = 'Outra opção';
 const choose = (id, question, options) => [id, question, 'radio', [...options, 'Não se aplica', 'A validar', otherOption]];
 const multi = (id, question, options) => [id, question, 'check', [...options, 'Não se aplica', 'A validar', otherOption]];
 const moduleOptions = ['PDV/Vendas', 'Estoque', 'Financeiro', 'Compras', 'Fiscal', 'Produção', 'A definir'];
+const yesNo = ['Sim', 'Não', 'A validar'];
+const confirmation = (id, question) => [id, question, 'radio', yesNo];
+const followUp = ([id, question, type, options], when) => [id, question, type, options, { when }];
+const whenYes = (key) => (answers) => answers[key] === 'Sim';
+const hasDelivery = (answers) => answers.salesChannels?.includes('Marketplace ou delivery')
+  || answers.salesFlows?.some((option) => ['Entrega própria', 'Entrega por parceiro'].includes(option));
+const minimumConfigUrl = 'https://www.teknisa.com/configuracoes-minimas/';
 
 const survey = [
   ['Contexto e escopo', [
     ...previousSurvey[0][1].filter(([key]) => ['project', 'company', 'date', 'phase'].includes(key)),
     ['modules', 'Módulos previstos', 'check', moduleOptions],
     multi('unitTypes', 'Quais unidades fazem parte do escopo?', ['Fábrica', 'Centro de distribuição', 'Lojas próprias', 'Franquias']),
+    ['unitCount', 'Quantas unidades fazem parte da implantação?', 'number'],
+    confirmation('commercialVisitCosts', 'Os custos das agendas presenciais foram apresentados ao cliente?'),
+    confirmation('processGap', 'Existe alguma rotina da operação que o sistema ainda não atende?'),
+    followUp(['processGapDetails', 'Qual rotina ainda não é atendida?', 'textarea'], whenYes('processGap')),
+    followUp(['improvementTicket', 'Número do chamado de Sugestão de Melhoria (se aberto)', 'text'], whenYes('processGap')),
     multi('goalTypes', 'O que a implantação precisa resolver?', ['Padronizar processos', 'Integrar vendas e estoque', 'Rastrear lotes', 'Consolidar resultados', 'Automatizar emissão fiscal'])
   ]],
   ['Processo de venda', [
     multi('salesChannels', 'Por quais canais a venda acontece?', ['PDV de loja', 'Balcão', 'Mesa ou comanda', 'Telefone ou WhatsApp', 'Loja virtual', 'Marketplace ou delivery', 'Venda B2B']),
+    followUp(choose('salesTableMode', 'No atendimento presencial, usam mesa, comanda ou ambos?', ['Mesa', 'Comanda', 'Mesa e comanda']), (answers) => answers.salesChannels?.includes('Mesa ou comanda')),
     multi('salesIntake', 'Onde o pedido é registrado?', ['Direto no PDV/ERP', 'Aplicativo integrado', 'Portal B2B', 'Planilha ou papel com digitação posterior']),
     multi('salesFlows', 'Quais modalidades de atendimento as lojas usam?', ['Venda imediata', 'Encomenda', 'Retirada na loja', 'Entrega própria', 'Entrega por parceiro', 'Consumo no local']),
-    choose('salesPricing', 'Como o preço é definido?', ['Tabela única da rede', 'Tabela por loja', 'Tabela por canal ou cliente', 'Preço calculado na venda']),
+    choose('salesPricing', 'Como o preço é definido?', ['Tabela única da rede', 'Tabela por loja', 'Tabela por canal ou cliente', 'Preço calculado na venda', 'Preços diferenciados por situação']),
+    followUp(multi('salesPricingCases', 'Em quais situações são praticados preços diferenciados?', ['Por unidade', 'Por canal de venda', 'Por cliente ou convênio', 'Por faixa de horário ou dia', 'Por consumo no local, retirada ou entrega', 'Por faixa de quantidade']), (answers) =>
+      ['Tabela por loja', 'Tabela por canal ou cliente', 'Preço calculado na venda', 'Preços diferenciados por situação', otherOption].includes(answers.salesPricing)),
     multi('salesDiscount', 'Como promoções e descontos são aplicados?', ['Promoção do cadastro', 'Cupom', 'Desconto com limite por perfil', 'Autorização do gerente', 'Sem descontos']),
     multi('salesPayment', 'Quais formas de pagamento são aceitas?', ['Dinheiro', 'Pix', 'Cartão de débito', 'Cartão de crédito', 'Voucher ou vale', 'Boleto ou faturado', 'Pagamento misto']),
     choose('salesClosing', 'Como é feito o fechamento do caixa?', ['Por turno', 'Por operador', 'Diário por loja', 'Sem fechamento de caixa']),
-    multi('salesDocuments', 'Quais documentos são emitidos na venda?', ['NFC-e', 'NF-e', 'Documento fiscal integrado ao canal', 'Recibo ou comprovante adicional']),
+    ['weightSales', 'Haverá venda por peso (self-service)? Como a balança será usada?', 'radio', ['Sim, com balança integrada ao PDV', 'Sim, com balança sem integração', 'Sim, balança ainda a definir', 'Sim, sem balança na operação', 'Não', 'A validar']],
+    confirmation('waiters', 'Há garçons na operação?'),
+    followUp(choose('waiterCommission', 'Qual é a política de comissão dos garçons?', ['Percentual individual sobre as vendas', 'Comissão rateada pela equipe', 'Taxa de serviço com rateio', 'Comissão por meta ou valor fixo', 'Sem comissão']), whenYes('waiters')),
+    followUp(multi('deliveryProviders', 'Quais integrações de delivery já foram contratadas?', ['iFood', 'Rappi', '99Food', 'Delivery Direto', 'Canal próprio integrado', 'Nenhuma contratada']), hasDelivery),
+    followUp(['deliveryFleet', 'Há motoboys próprios?', 'radio', ['Sim', 'Não', 'Operação mista: próprios e parceiros', 'A validar']], hasDelivery),
+    followUp(confirmation('deliveryTracking', 'O delivery usa rastreamento de rotas?'), hasDelivery),
     choose('salesStock', 'Em qual etapa o estoque é baixado?', ['Ao concluir a venda', 'Ao emitir o documento fiscal', 'Na separação ou entrega', 'Em rotina posterior']),
     multi('salesReturns', 'Como são tratadas trocas, devoluções e cancelamentos?', ['Cancelamento antes de concluir', 'Cancelamento fiscal', 'Devolução com retorno ao estoque', 'Troca com crédito', 'Estorno do pagamento', 'Aprovação do responsável']),
     multi('salesExceptions', 'Quais exceções de venda precisam de tratamento?', ['PDV off-line', 'Divergência de preço', 'Falta de estoque', 'Falha no pagamento', 'Rejeição fiscal'])
@@ -85,6 +105,20 @@ const survey = [
     choose('cashierCredential', 'Como a autorização é registrada no PDV?', ['Senha individual do autorizador', 'PIN individual do autorizador', 'Aprovação remota com usuário identificado', 'Senha compartilhada de autorização', 'Liberação por perfil sem nova senha', 'Aprovação registrada fora do PDV']),
     multi('cashierAudit', 'O que deve ficar registrado para conferência?', ['Operador e autorizador', 'Loja, caixa, data e hora', 'Motivo da operação', 'Valor original e valor autorizado', 'Cupom, pedido ou item afetado', 'Relatório de exceções por loja'])
   ], 'Mapeie quem opera, quem autoriza e o que deve ficar registrado. Nunca informe senhas ou PINs.'],
+  ['Pagamentos e conciliação', [
+    confirmation('usesTef', 'O cliente utilizará TEF?'),
+    followUp(['fiservDiscussed', 'Foi alinhada a necessidade de contratação da Fiserv para o TEF, quando aplicável?', 'radio', [...yesNo, 'Não se aplica']], whenYes('usesTef')),
+    confirmation('usesOdhenPOS', 'O cliente utilizará OdhenPOS?'),
+    followUp(multi('odhenAcquirers', 'Quais adquirentes serão usadas no OdhenPOS?', ['Rede', 'Cielo', 'Stone', 'Getnet', 'PagBank', 'SafraPay']), whenYes('usesOdhenPOS')),
+    confirmation('usesCardReconciliation', 'Terá conciliador de cartões?'),
+    followUp(confirmation('cardReconciliationHired', 'A conciliadora de cartões já foi contratada?'), whenYes('usesCardReconciliation'))
+  ]],
+  ['Fiscal de vendas', [
+    multi('salesDocuments', 'Qual é o modelo de emissão do cupom e quais outros documentos são emitidos na venda?', ['NFC-e', 'SAT', 'NF-e', 'Documento fiscal integrado ao canal', 'Recibo ou comprovante adicional']),
+    followUp(['hasCsc', 'O cliente já possui o CSC para NFC-e?', 'radio', yesNo], (answers) => answers.salesDocuments?.includes('NFC-e')),
+    ['digitalCertificate', 'Qual é o modelo do certificado digital?', 'radio', ['A1 (arquivo)', 'A3 (cartão)', 'Ainda não possui', 'Não se aplica', 'A validar'], { hint: 'Preferência no levantamento por A1. Registre somente o modelo.' }],
+    choose('taxRegime', 'Qual é o regime tributário?', ['Simples Nacional', 'Lucro Real', 'Lucro Presumido'])
+  ], 'Registre somente se o CSC está disponível. Nunca informe o código ou envie o certificado.'],
   ['Fluxo da fábrica para as lojas', [
     choose('replenishment', 'O que dispara a reposição das lojas?', ['Pedido da loja', 'Estoque mínimo', 'Previsão de demanda', 'Programação fixa da fábrica', 'Combinação de critérios']),
     choose('transferRoute', 'Por qual rota os produtos chegam às lojas?', ['Fábrica direto para a loja', 'Fábrica → centro de distribuição → loja', 'Rotas diretas e via centro de distribuição']),
@@ -123,11 +157,22 @@ const survey = [
     multi('migrationChecks', 'Como os dados serão validados?', ['Saneamento de duplicidades', 'Carga piloto', 'Conferência de saldos', 'Amostragem de cadastros', 'Aceite por área'])
   ]],
   ['Integrações e requisitos técnicos', [
+    choose('hostingModel', 'Qual é o modelo de hospedagem?', ['SaaS', 'Hosting', 'Local (on-premises)']),
     previousSurvey[3][1][0],
     multi('integrationSystems', 'Quais integrações devem ser avaliadas?', ['PDV', 'Loja virtual', 'Marketplace', 'Pagamentos', 'Fiscal', 'Logística', 'Contabilidade']),
-    multi('technicalNeeds', 'Quais controles técnicos são necessários?', ['Ambiente de homologação', 'Operação off-line', 'Perfis por loja', 'Auditoria', 'Reprocessamento de falhas', 'Monitoramento', 'Retenção de dados'])
+    multi('technicalNeeds', 'Quais controles técnicos são necessários?', ['Ambiente de homologação', 'Operação off-line', 'Perfis por loja', 'Auditoria', 'Reprocessamento de falhas', 'Monitoramento', 'Retenção de dados']),
+    confirmation('nonDeliveryApi', 'Existe alguma API contratada fora de delivery?'),
+    followUp(['nonDeliveryApiDetails', 'Qual API foi contratada e para qual finalidade?', 'text'], whenYes('nonDeliveryApi'))
   ]],
   ['Infraestrutura e validação técnica', [
+    ['minimumConfigPresented', 'O link das configurações mínimas da Teknisa foi apresentado ao cliente?', 'radio', yesNo, { link: minimumConfigUrl, linkLabel: 'Abrir configurações mínimas da Teknisa' }],
+    choose('networkType', 'Como é a rede interna da operação?', ['Cabeada (Ethernet)', 'Wi-Fi', 'Cabeada e Wi-Fi', 'Varia por unidade']),
+    followUp(choose('networkWifi', 'O Wi-Fi do sistema é exclusivo ou compartilhado com clientes?', ['Exclusivo para a operação', 'Compartilhado com clientes', 'Mesma infraestrutura, com redes separadas', 'Varia por unidade']), (answers) =>
+      ['Wi-Fi', 'Cabeada e Wi-Fi', 'Varia por unidade', otherOption].includes(answers.networkType)),
+    choose('internetRedundancy', 'Existe redundância de internet?', ['Sim, segundo link fixo', 'Sim, contingência 4G/5G', 'Sim, segundo link fixo e móvel', 'Não', 'Varia por unidade']),
+    multi('productionOutputs', 'Como os pedidos são encaminhados e chamados na operação?', ['Impressão na cozinha', 'Impressão no bar', 'KDS (Kitchen Display System)', 'Painel de senha']),
+    multi('selfServiceTerminals', 'Serão utilizados terminais de autoatendimento ou autopagamento?', ['TAA (Terminal de Autoatendimento)', 'TAP (Terminal de Autopagamento)']),
+    multi('accessDevices', 'Quais leitores ou controles de entrada existem na operação?', ['Catraca', 'Leitor de código de barras', 'Leitor RFID ou crachá']),
     ['inventoryCoverage', 'A lista foi conferida com todas as unidades no escopo?', 'radio', ['Ainda não conferida', 'Conferida parcialmente', 'Conferida em todas as unidades']]
   ], 'Cadastre um registro por equipamento ou ponto de rede, em cada unidade. Registre o resultado dos testes manuais.', 'infraestrutura'],
   ['Homologação e entrada em operação', [
