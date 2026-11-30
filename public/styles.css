@@ -34,9 +34,8 @@ a { color: var(--accent); font-weight: 650; text-underline-offset: .2em; }
 main { width: 100%; max-width: 77rem; padding: clamp(1rem, 4vw, 3rem); margin-inline: auto; }
 .page-actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .9rem; margin-bottom: 1rem; }
 .landing { min-height: min(58vh, 33rem); display: grid; place-items: center; }
-.central-panel { width: min(100%, 35rem); text-align: center; }
-.central-panel h1 { margin-bottom: 1.4rem; }
-.central-action { justify-content: center; min-height: 4.5rem; width: min(100%, 28rem); padding: 1rem; font-size: clamp(1.15rem, 3vw, 1.35rem); }
+.central-panel { width: min(100%, 42rem); text-align: center; }
+.central-panel h1 { margin: 0; }
 .survey-context { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; margin-top: 1.6rem; }
 #storage { color: var(--muted); font-size: .9rem; }
 h1, h2, p { margin: 0 0 .6rem; }
@@ -77,6 +76,11 @@ button:hover, .button:hover { background: var(--accent-light); }
 .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .primary:hover { background: var(--accent-hover); }
 .danger { color: #9b2530; }
+.central-action {
+  justify-content: center; width: 100%; min-height: clamp(5rem, 12vw, 7rem);
+  padding: .9rem clamp(.7rem, 3vw, 1.65rem); font: inherit; font-weight: 750;
+  letter-spacing: inherit; text-align: center;
+}
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .card > .fields { margin-top: .8rem; }
 .field { display: grid; gap: .4rem; align-content: start; min-width: 0; }

@@ -1,4 +1,4 @@
-# Implantação 360° · Demo 0.10
+# Implantação 360° · 1.0v
 
 Aplicação em português para levantamento antes do início da implantação do ERP. Cada pergunta indica se trata da operação atual, do funcionamento esperado ou de um ponto do levantamento inicial. Use o comentário para registrar diferenças, exceções e como o cliente pretende executar ou controlar rotinas que ainda não realiza.
 
