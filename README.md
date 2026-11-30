@@ -1,6 +1,8 @@
-# Implantação 360° · Demo 0.4
+# Implantação 360° · Demo 0.5
 
-Aplicação estática em português para levantamento de requisitos e gestão de implantação ERP. A Demo 0.4 tem 63 campos em nove áreas, com 59 campos de seleção. O formulário mostra uma área por vez.
+Aplicação estática em português para levantamento de requisitos e gestão de implantação ERP. O formulário mostra uma área por vez e termina em **Riscos e pendências**.
+
+Em **Infraestrutura e validação técnica**, cadastre um registro por equipamento ou ponto de rede em cada unidade fictícia. Selecione o tipo para abrir o checklist e registre os resultados dos testes manuais. O painel resume os registros por situação, e o relatório inclui a lista e os resultados. A confirmação de cobertura indica se a lista foi conferida com todas as unidades no escopo.
 
 Em **Outra opção**, o detalhe escrito é opcional. Na área **Controle de acesso no caixa**, registre apenas como funcionam os perfis e as aprovações. Nunca informe senhas ou PINs.
 

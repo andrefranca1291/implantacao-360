@@ -127,6 +127,9 @@ const survey = [
     multi('integrationSystems', 'Quais integrações devem ser avaliadas?', ['PDV', 'Loja virtual', 'Marketplace', 'Pagamentos', 'Fiscal', 'Logística', 'Contabilidade']),
     multi('technicalNeeds', 'Quais controles técnicos são necessários?', ['Ambiente de homologação', 'Operação off-line', 'Perfis por loja', 'Auditoria', 'Reprocessamento de falhas', 'Monitoramento', 'Retenção de dados'])
   ]],
+  ['Infraestrutura e validação técnica', [
+    ['inventoryCoverage', 'A lista foi conferida com todas as unidades no escopo?', 'radio', ['Ainda não conferida', 'Conferida parcialmente', 'Conferida em todas as unidades']]
+  ], 'Cadastre um registro por equipamento ou ponto de rede, em cada unidade. Registre o resultado dos testes manuais. Use apenas identificações fictícias.', 'infraestrutura'],
   ['Homologação e entrada em operação', [
     multi('acceptanceScenarios', 'Quais cenários devem ser homologados?', ['Venda até fechamento de caixa', 'Troca ou devolução', 'Transferência com NF-e', 'Recebimento parcial', 'Conciliação de estoques', 'Rejeição fiscal']),
     multi('trainingGroups', 'Quais equipes precisam de treinamento?', ['Caixa e vendas', 'Gerência de loja', 'Fábrica e expedição', 'Estoque e recebimento', 'Fiscal', 'Suporte']),

@@ -2,17 +2,21 @@
 
 const byId = (id) => document.getElementById(id);
 const storageKey = 'implantacao360.demo.0.2'; // Keep drafts from Demo 0.2 on the same site.
-const emptyDraft = () => ({ answers: {}, items: [], feedback: {} });
+const emptyDraft = () => ({ answers: {}, items: [], equipment: [], feedback: {} });
 const statusLabel = byId('storage');
+const equipmentPanel = byId('infrastructure-panel');
+const trackingPanel = byId('tracking-panel');
 let draft = emptyDraft();
 const exclusiveOptions = ['Não se aplica', 'A validar'];
 const hasOther = (value) => Array.isArray(value) ? value.includes(otherOption) : value === otherOption;
 let activeSurveySection = 0;
+let selectSurveyArea;
+const surveyShortcuts = new Map();
 
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey));
   if (stored?.answers && Array.isArray(stored.items) && stored.feedback) {
-    draft = stored;
+    draft = { ...stored, equipment: Array.isArray(stored.equipment) ? stored.equipment : [] };
     if (Array.isArray(draft.answers.modules)) {
       const renamed = draft.answers.modules.map((module) => module === 'Vendas' ? 'PDV/Vendas' : module);
       const retired = renamed.filter((module) => !moduleOptions.includes(module));
@@ -46,7 +50,7 @@ function element(tag, text, className) {
   return node;
 }
 
-function bindForm(form, prefix, fields, values) {
+function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Selecione' } = {}) {
   for (const [key, label, type, options] of fields) {
     const id = prefix + '-' + key;
     if (type === 'check' || type === 'radio') {
@@ -60,6 +64,7 @@ function bindForm(form, prefix, fields, values) {
         const caption = element('label', 'Especifique a outra opção (opcional)');
         const custom = element('input');
         custom.type = 'text';
+        custom.autocomplete = 'off';
         custom.id = id + '-other';
         caption.htmlFor = custom.id;
         custom.value = values[key + 'Other'] || '';
@@ -104,11 +109,12 @@ function bindForm(form, prefix, fields, values) {
     caption.htmlFor = id;
     const input = element(type === 'textarea' || type === 'select' ? type : 'input');
     input.id = id;
+    input.autocomplete = 'off';
     if (type === 'textarea') input.rows = 3;
     if (input.tagName === 'INPUT') input.type = type;
     if (type === 'select') {
       for (const option of ['', ...options]) {
-        const entry = element('option', option || 'Selecione');
+        const entry = element('option', option || placeholder);
         entry.value = option;
         input.append(entry);
       }
@@ -116,6 +122,7 @@ function bindForm(form, prefix, fields, values) {
     input.value = values[key] || '';
     input.addEventListener('input', () => {
       values[key] = input.value;
+      onInput?.();
       save();
     });
     field.append(caption, input);
@@ -135,13 +142,15 @@ function renderForms() {
   if (carriedNotes.length) areas.push(['Anotações de versões anteriores', carriedNotes]);
   const panels = [];
   const buttons = [];
+  surveyShortcuts.clear();
+  areas.push(['Riscos e pendências', [], 'Registre os pontos identificados durante o levantamento. Informe impacto, responsável e prazo.', 'acompanhamento']);
   const back = element('button', 'Área anterior');
   const next = element('button', 'Próxima área', 'primary');
   const reportLink = element('a', 'Conferir relatório', 'button primary');
   reportLink.href = '#relatorio';
   back.type = next.type = 'button';
-  back.addEventListener('click', () => showArea(activeSurveySection - 1, true));
-  next.addEventListener('click', () => showArea(activeSurveySection + 1, true));
+  back.addEventListener('click', () => navigateArea(activeSurveySection - 1));
+  next.addEventListener('click', () => navigateArea(activeSurveySection + 1));
   controls.append(back, next, reportLink);
 
   function showArea(index, focus = false) {
@@ -162,7 +171,12 @@ function renderForms() {
     }
   }
 
-  for (const [index, [title, fields, description]] of areas.entries()) {
+  function navigateArea(index) {
+    showArea(index, true);
+    if (surveyShortcuts.has(location.hash.slice(1))) history.replaceState(null, '', '#levantamento');
+  }
+
+  for (const [index, [title, fields, description, shortcut]] of areas.entries()) {
     const group = element('section', undefined, 'card survey-area');
     group.id = 'survey-area-' + index;
     const grid = element('div', undefined, 'fields');
@@ -173,21 +187,29 @@ function renderForms() {
     const jump = element('button', title);
     jump.type = 'button';
     jump.setAttribute('aria-controls', group.id);
-    jump.addEventListener('click', () => showArea(index, true));
+    jump.addEventListener('click', () => navigateArea(index));
     buttons.push(jump);
     panels.push(group);
     sections.append(jump);
     group.append(heading);
     if (description) group.append(element('p', description, 'area-description'));
-    group.append(grid);
-    bindForm(grid, index < survey.length ? 'area-' + index : 'legacy', fields, draft.answers);
+    if (fields.length) {
+      group.append(grid);
+      bindForm(grid, index < survey.length ? 'area-' + index : 'legacy', fields, draft.answers);
+    }
+    if (shortcut) surveyShortcuts.set(shortcut, index);
+    if (shortcut === 'infraestrutura') group.append(equipmentPanel);
+    if (shortcut === 'acompanhamento') group.append(trackingPanel);
     form.append(group);
   }
+  equipmentPanel.hidden = trackingPanel.hidden = false;
+  selectSurveyArea = showArea;
   showArea(Math.min(activeSurveySection, panels.length - 1));
   const feedback = byId('feedback');
   feedback.replaceChildren();
   feedback.classList.add('fields');
   bindForm(feedback, 'feedback', feedbackFields, draft.feedback);
+  renderEquipment();
   renderTracking();
 }
 
@@ -208,7 +230,7 @@ function renderTracking(focusIndex) {
       save();
       renderTracking(Math.min(index, draft.items.length - 1));
     });
-    head.append(element('h2', title), remove);
+    head.append(element('h3', title), remove);
     const grid = element('div', undefined, 'fields');
     bindForm(grid, 'item-' + index, trackingFields, item);
     card.append(head, grid);
@@ -254,6 +276,7 @@ function renderDashboard() {
     progress.append(row);
   }
   const items = byId('open-items');
+  byId('dashboard-infrastructure').textContent = equipmentSummary(draft.equipment);
   items.replaceChildren();
   if (!open.length) items.append(element('p', 'Nenhum risco ou pendência em aberto.', 'empty'));
   for (const item of open) {
@@ -290,8 +313,9 @@ function renderReport() {
   const report = byId('report');
   const fields = survey.flatMap(([, questions]) => questions);
   report.replaceChildren(element('p', answered(fields) + ' de ' + fields.length + ' perguntas respondidas · ' + openItems().length + ' registros em aberto.', 'report-summary'));
-  for (const [title, questions] of survey) {
+  for (const [title, questions, , shortcut] of survey) {
     report.append(reportGroup(title, questions, draft.answers, 'Área sem respostas.'));
+    if (shortcut === 'infraestrutura') appendEquipmentReport(report);
   }
   if (previousFields.some(([key]) => filled(draft.answers[key]))) {
     report.append(reportGroup('Anotações de versões anteriores', previousFields, draft.answers, ''));
@@ -306,7 +330,9 @@ function renderReport() {
 
 function updatePage(moveFocus = false) {
   const screens = [...document.querySelectorAll('.screen')];
-  const page = screens.find((screen) => '#' + screen.id === location.hash) || screens[0];
+  const shortcut = surveyShortcuts.get(location.hash.slice(1));
+  const hash = shortcut === undefined ? location.hash : '#levantamento';
+  const page = screens.find((screen) => '#' + screen.id === hash) || screens[0];
   for (const screen of screens) screen.hidden = screen !== page;
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + page.id) link.setAttribute('aria-current', 'page');
@@ -314,6 +340,10 @@ function updatePage(moveFocus = false) {
   }
   if (page.id === 'painel') renderDashboard();
   if (page.id === 'relatorio') renderReport();
+  if (shortcut !== undefined) {
+    selectSurveyArea(shortcut, moveFocus);
+    return;
+  }
   if (moveFocus && location.hash !== '#main') {
     window.scrollTo(0, 0);
     page.querySelector('h1').focus({ preventScroll: true });
@@ -321,6 +351,11 @@ function updatePage(moveFocus = false) {
 }
 
 for (const form of document.forms) form.addEventListener('submit', (event) => event.preventDefault());
+byId('add-equipment').addEventListener('click', () => {
+  draft.equipment.push({});
+  save();
+  renderEquipment(draft.equipment.length - 1);
+});
 for (const button of document.querySelectorAll('[data-add]')) {
   button.addEventListener('click', () => {
     draft.items.push({ type: button.dataset.add, priority: 'Média', status: 'Aberto' });
@@ -335,7 +370,7 @@ byId('print').addEventListener('click', () => {
 });
 window.addEventListener('beforeprint', renderReport);
 byId('reset').addEventListener('click', () => {
-  if (!window.confirm('Limpar respostas, registros e avaliação deste navegador?')) return;
+  if (!window.confirm('Limpar respostas, vistoria, riscos, pendências e avaliação deste navegador?')) return;
   draft = emptyDraft();
   save();
   renderForms();
@@ -365,8 +400,19 @@ byId('example').addEventListener('click', () => {
       fiscalTransferIssue: 'A partir do pedido de transferência no ERP',
       fiscalTransferFiles: ['DANFE com a carga', 'XML importado no destino'],
       datasets: ['Produtos', 'Saldos de estoque'], integrationRequired: 'A definir',
-      cutover: 'Piloto', criticality: 'Alta'
+      cutover: 'Piloto', criticality: 'Alta', inventoryCoverage: 'Conferida parcialmente'
     },
+    equipment: [
+      {
+        type: 'Leitor de código de barras', label: 'LEITOR-01', unit: 'Loja Demo', location: 'Caixa 1',
+        results: { 'Leitor de código de barras': { connection: 'Aprovado', read: 'Aprovado' } }
+      },
+      {
+        type: 'Tablet ou coletor de pedidos', label: 'TABLET-01', unit: 'Loja Demo', location: 'Salão',
+        notes: 'Repetir o envio do pedido depois da revisão da cobertura Wi-Fi.',
+        results: { 'Tablet ou coletor de pedidos': { compatibility: 'Aprovado', network: 'Reprovado' } }
+      }
+    ],
     items: [
       { type: 'Risco', title: 'Cadastros de teste duplicados', priority: 'Alta', status: 'Aberto', owner: 'Equipe Dados Demo', action: 'Validar a chave de produto antes da carga piloto.' },
       { type: 'Pendência', title: 'Definir roteiro de inventário', priority: 'Média', status: 'Em andamento', owner: 'Equipe Operação Demo' }
