@@ -20,7 +20,7 @@ try {
     if (Array.isArray(draft.answers.modules)) {
       const renamed = draft.answers.modules.map((module) => module === 'Vendas' ? 'PDV/Vendas' : module);
       const retired = renamed.filter((module) => !moduleOptions.includes(module));
-      draft.answers.modules = [...new Set(renamed.filter((module) => moduleOptions.includes(module)))];
+      draft.answers.modules = moduleOptions.filter((module) => renamed.includes(module));
       if (draft.answers.modules.length > 1) {
         draft.answers.modules = draft.answers.modules.filter((module) => module !== 'A definir');
       }
@@ -382,7 +382,7 @@ byId('example').addEventListener('click', () => {
     answers: {
       project: 'Projeto Horizonte Azul', company: 'Comercial Horizonte Azul (empresa fictícia)',
       phase: 'Descoberta', unitTypes: ['Fábrica', 'Lojas próprias'],
-      modules: ['Compras', 'Estoque', 'PDV/Vendas', 'Fiscal', 'Produção'],
+      modules: ['PDV/Vendas', 'Estoque', 'Compras', 'Fiscal', 'Produção'],
       goalTypes: ['Integrar vendas e estoque', 'Rastrear lotes'],
       salesChannels: ['PDV de loja', 'Telefone ou WhatsApp'],
       salesIntake: ['Direto no PDV/ERP'], salesPayment: ['Pix', 'Cartão de crédito'],

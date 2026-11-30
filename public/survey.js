@@ -53,7 +53,7 @@ const previousSurvey = [
 const otherOption = 'Outra opção';
 const choose = (id, question, options) => [id, question, 'radio', [...options, 'Não se aplica', 'A validar', otherOption]];
 const multi = (id, question, options) => [id, question, 'check', [...options, 'Não se aplica', 'A validar', otherOption]];
-const moduleOptions = ['Compras', 'Estoque', 'PDV/Vendas', 'Financeiro', 'Fiscal', 'Produção', 'A definir'];
+const moduleOptions = ['PDV/Vendas', 'Estoque', 'Financeiro', 'Compras', 'Fiscal', 'Produção', 'A definir'];
 
 const survey = [
   ['Contexto e escopo', [
