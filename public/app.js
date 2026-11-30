@@ -2,10 +2,22 @@
 
 const byId = (id) => document.getElementById(id);
 const storageKey = 'implantacao360.demo.0.2'; // Keep drafts from Demo 0.2 on the same site.
-const emptyDraft = () => ({ answers: {}, items: [], equipment: [], pdvUnits: [], feedback: {} });
+const emptyDraft = () => ({ answers: {}, items: [], equipment: [], pdvUnits: [], taxEntities: [], feedback: {} });
 const statusLabel = byId('storage');
 const equipmentPanel = byId('infrastructure-panel');
 const trackingPanel = byId('tracking-panel');
+const accountingPanel = byId('accounting-panel');
+const pdvRecords = {
+  key: 'pdvUnits', listId: 'pdv-unit-list', addId: 'add-pdv-unit', prefix: 'pdv-unit',
+  fields: pdvUnitFields, name: 'unidade', reportName: 'Unidade', title: 'Quantidade de PDVs por unidade',
+  emptyMessage: 'Nenhuma quantidade registrada.'
+};
+const taxRecords = {
+  key: 'taxEntities', listId: 'tax-entity-list', addId: 'add-tax-entity', prefix: 'tax-entity',
+  fields: taxEntityFields, name: 'estabelecimento', reportName: 'Estabelecimento', title: 'Regime tributário por CNPJ',
+  emptyMessage: 'Nenhum estabelecimento registrado.'
+};
+const recordLists = [pdvRecords, taxRecords];
 let draft = emptyDraft();
 const exclusiveOptions = ['Não se aplica', 'A validar', 'Nenhuma contratada'];
 const hasOther = (value) => Array.isArray(value) ? value.includes(otherOption) : value === otherOption;
@@ -19,7 +31,8 @@ try {
     draft = {
       ...stored,
       equipment: Array.isArray(stored.equipment) ? stored.equipment : [],
-      pdvUnits: Array.isArray(stored.pdvUnits) ? stored.pdvUnits : []
+      pdvUnits: Array.isArray(stored.pdvUnits) ? stored.pdvUnits : [],
+      taxEntities: Array.isArray(stored.taxEntities) ? stored.taxEntities : []
     };
     if (Array.isArray(draft.answers.modules)) {
       const renamed = draft.answers.modules.map((module) => module === 'Vendas' ? 'PDV/Vendas' : module);
@@ -170,6 +183,30 @@ function bindForm(form, prefix, fields, values, { onInput, placeholder = 'Seleci
   refreshVisibility();
 }
 
+function renderRecords(section, focusIndex) {
+  const { key, listId, addId, prefix, fields, name } = section;
+  const records = draft[key];
+  const list = byId(listId);
+  const add = byId(addId);
+  list.replaceChildren();
+  for (const [index, record] of records.entries()) {
+    const row = element('div', undefined, 'fields record-row');
+    const remove = element('button', 'Remover ' + name, 'danger');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', 'Remover linha de ' + name + ' ' + (index + 1));
+    remove.addEventListener('click', () => {
+      if (fields.some(([field]) => filled(record[field])) && !window.confirm('Remover a linha de ' + name + '?')) return;
+      records.splice(index, 1);
+      save();
+      renderRecords(section, Math.min(index, records.length - 1));
+    });
+    bindForm(row, prefix + '-' + index, fields, record);
+    row.append(remove);
+    list.append(row);
+  }
+  if (focusIndex !== undefined) (byId(prefix + '-' + focusIndex + '-' + fields[0][0]) || add).focus();
+}
+
 function renderForms() {
   const form = byId('survey');
   const sections = byId('survey-sections');
@@ -240,16 +277,17 @@ function renderForms() {
     if (shortcut) surveyShortcuts.set(shortcut, index);
     if (shortcut === 'infraestrutura') group.append(equipmentPanel);
     if (shortcut === 'acompanhamento') group.append(trackingPanel);
+    if (shortcut === 'fiscal-contabil') group.append(accountingPanel);
     form.append(group);
   }
-  equipmentPanel.hidden = trackingPanel.hidden = false;
+  equipmentPanel.hidden = trackingPanel.hidden = accountingPanel.hidden = false;
   selectSurveyArea = showArea;
   showArea(Math.min(activeSurveySection, panels.length - 1));
   const feedback = byId('feedback');
   feedback.replaceChildren();
   feedback.classList.add('fields');
   bindForm(feedback, 'feedback', feedbackFields, draft.feedback);
-  renderPdvUnits();
+  for (const section of recordLists) renderRecords(section);
   renderEquipment();
   renderTracking();
 }
@@ -353,13 +391,27 @@ function reportGroup(title, fields, data, emptyMessage) {
   return section;
 }
 
+function appendRecordsReport(report, section) {
+  const { key, title, fields, reportName, emptyMessage } = section;
+  report.append(element('h2', title));
+  const records = draft[key].filter((record) => fields.some(([field]) => filled(record[field])));
+  if (!records.length) report.append(element('p', emptyMessage));
+  for (const [index, record] of records.entries()) {
+    report.append(reportGroup(reportName + ' ' + (index + 1), fields, record, ''));
+  }
+}
+
 function renderReport() {
   const report = byId('report');
   const fields = applicableQuestions(survey.flatMap(([, questions]) => questions));
   report.replaceChildren(element('p', answered(fields) + ' de ' + fields.length + ' perguntas respondidas · ' + openItems().length + ' registros em aberto.', 'report-summary'));
   for (const [title, questions, , shortcut] of survey) {
     report.append(reportGroup(title, questions, draft.answers, 'Área sem respostas.'));
-    if (shortcut === 'infraestrutura') appendEquipmentReport(report);
+    if (shortcut === 'fiscal-contabil') appendRecordsReport(report, taxRecords);
+    if (shortcut === 'infraestrutura') {
+      appendRecordsReport(report, pdvRecords);
+      appendEquipmentReport(report);
+    }
   }
   if (previousFields.some(([key]) => filled(draft.answers[key]))) {
     report.append(reportGroup('Anotações de versões anteriores', previousFields, draft.answers, ''));
@@ -400,11 +452,14 @@ byId('add-equipment').addEventListener('click', () => {
   save();
   renderEquipment(draft.equipment.length - 1);
 });
-byId('add-pdv-unit').addEventListener('click', () => {
-  draft.pdvUnits.push({});
-  save();
-  renderPdvUnits(draft.pdvUnits.length - 1);
-});
+for (const section of recordLists) {
+  byId(section.addId).addEventListener('click', () => {
+    const records = draft[section.key];
+    records.push({});
+    save();
+    renderRecords(section, records.length - 1);
+  });
+}
 for (const button of document.querySelectorAll('[data-add]')) {
   button.addEventListener('click', () => {
     draft.items.push({ type: button.dataset.add, priority: 'Média', status: 'Aberto' });
@@ -436,6 +491,12 @@ byId('example').addEventListener('click', () => {
       salesChannels: ['PDV de loja', 'Telefone ou WhatsApp'],
       salesIntake: ['Direto no PDV/ERP'], salesPayment: ['Pix', 'Cartão de crédito'],
       salesDocuments: ['NFC-e'], salesStock: 'Ao concluir a venda',
+      paymentApproval: 'Sim', paymentApprovalRules: ['Por faixa de valor', 'Por centro de custo'],
+      bankReconciliation: 'Importação de extrato OFX',
+      receivableCnab: ['Remessa CNAB para registrar boletos de cobrança', 'Retorno CNAB para baixa automática de recebimentos'],
+      payableCnab: ['Consulta ou importação de boletos via DDA'],
+      xmlManifestDiscussed: 'Sim', nonSaleFiscalOperations: ['Transferência entre filiais', 'Bonificação'],
+      costCenterDimensions: ['Por filial'], stocktakeFrequency: ['Mensal'],
       cashierRoles: ['Operador de caixa', 'Gerente de loja', 'Supervisor de lojas'],
       cashierEscalation: 'Operador → gerente de loja → supervisor',
       cashierCredential: 'Senha individual do autorizador',
@@ -452,6 +513,7 @@ byId('example').addEventListener('click', () => {
       cutover: 'Piloto', criticality: 'Alta', inventoryCoverage: 'Conferida parcialmente'
     },
     pdvUnits: [{ unit: 'Loja Demo', count: '2' }],
+    taxEntities: [{ entity: 'Fábrica Demo', regime: 'Lucro Real' }, { entity: 'Loja Demo', regime: 'Simples Nacional' }],
     equipment: [
       {
         type: 'Leitor de código de barras', label: 'LEITOR-01', unit: 'Loja Demo', location: 'Caixa 1',

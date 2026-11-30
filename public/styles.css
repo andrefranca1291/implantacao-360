@@ -102,10 +102,10 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .survey-area .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .survey-area input:not([type="radio"], [type="checkbox"]), .survey-area select { max-width: 38rem; }
 .field-help { display: block; margin: .6rem 0 0; font-size: .92rem; }
-.pdv-unit { margin-top: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
-.pdv-unit:last-child { padding-bottom: 0; border-bottom: 0; }
-.pdv-unit > button { justify-self: start; }
-#infrastructure-panel h3 { margin: 0 0 .45rem; }
+.record-row { margin-top: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.record-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.record-row > button { justify-self: start; }
+#infrastructure-panel h3, #accounting-panel h3 { margin: 0 0 .45rem; }
 .equipment-summary { margin: 1.3rem 0 .65rem; }
 .equipment-card h3, #tracking h3 { margin: 0; overflow-wrap: anywhere; }
 .equipment-status {

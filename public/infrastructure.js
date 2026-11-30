@@ -143,28 +143,6 @@ function equipmentSummary(equipment) {
     + counts['Com falha'] + ' com falha · ' + counts['A validar'] + ' a validar';
 }
 
-function renderPdvUnits(focusIndex) {
-  const list = byId('pdv-unit-list');
-  const add = byId('add-pdv-unit');
-  list.replaceChildren();
-  for (const [index, unit] of draft.pdvUnits.entries()) {
-    const row = element('div', undefined, 'fields pdv-unit');
-    const remove = element('button', 'Remover unidade', 'danger');
-    remove.type = 'button';
-    remove.setAttribute('aria-label', 'Remover linha de quantidade de PDVs ' + (index + 1));
-    remove.addEventListener('click', () => {
-      if ((filled(unit.unit) || filled(unit.count)) && !window.confirm('Remover esta linha da quantidade de PDVs?')) return;
-      draft.pdvUnits.splice(index, 1);
-      save();
-      renderPdvUnits(Math.min(index, draft.pdvUnits.length - 1));
-    });
-    bindForm(row, 'pdv-unit-' + index, pdvUnitFields, unit);
-    row.append(remove);
-    list.append(row);
-  }
-  if (focusIndex !== undefined) (byId('pdv-unit-' + focusIndex + '-unit') || add).focus();
-}
-
 function renderEquipment(focusIndex) {
   const list = byId('equipment-list');
   const add = byId('add-equipment');
@@ -236,12 +214,6 @@ function renderEquipment(focusIndex) {
 }
 
 function appendEquipmentReport(report) {
-  report.append(element('h2', 'Quantidade de PDVs por unidade'));
-  const recordedUnits = draft.pdvUnits.filter((unit) => filled(unit.unit) || filled(unit.count));
-  if (!recordedUnits.length) report.append(element('p', 'Nenhuma quantidade registrada.'));
-  for (const [index, unit] of recordedUnits.entries()) {
-    report.append(reportGroup('Unidade ' + (index + 1), pdvUnitFields, unit, ''));
-  }
   report.append(element('h2', 'Inventário e resultados de infraestrutura'));
   report.append(element('p', equipmentSummary(draft.equipment)));
   for (const [index, device] of draft.equipment.entries()) {

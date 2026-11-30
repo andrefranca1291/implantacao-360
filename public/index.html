@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Demonstração de levantamento de requisitos e acompanhamento de implantação ERP.">
-  <title>Implantação 360° · Demo 0.6</title>
+  <title>Implantação 360° · Demo 0.7</title>
   <meta name="theme-color" content="#020788">
-  <link rel="stylesheet" href="styles.css?v=0.6">
-  <script src="survey.js?v=0.6" defer></script>
-  <script src="infrastructure.js?v=0.6" defer></script>
-  <script src="app.js?v=0.6" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.7">
+  <script src="survey.js?v=0.7" defer></script>
+  <script src="infrastructure.js?v=0.7" defer></script>
+  <script src="app.js?v=0.7" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir ao conteúdo</a>
   <header class="top">
     <div class="brand">Implantação 360°<small>Gestão de implantação ERP</small></div>
-    <span class="version">Demo 0.6</span>
+    <span class="version">Demo 0.7</span>
   </header>
   <div class="layout">
     <nav aria-label="Seções da implantação">
@@ -55,6 +55,16 @@
         <div id="survey-sections" class="survey-sections" role="group" aria-label="Ir para uma área do levantamento"></div>
         <div id="survey"></div>
         <div id="survey-controls" class="tools"></div>
+        <section id="accounting-panel" class="card" aria-labelledby="tax-entity-title" hidden>
+          <div class="section-head">
+            <div>
+              <h3 id="tax-entity-title">Regime tributário por CNPJ</h3>
+              <p>Adicione uma linha para cada estabelecimento no escopo.</p>
+            </div>
+            <button id="add-tax-entity" type="button">+ Adicionar estabelecimento</button>
+          </div>
+          <div id="tax-entity-list"></div>
+        </section>
         <div id="infrastructure-panel" hidden>
           <section class="card">
             <div class="section-head">
@@ -82,7 +92,7 @@
         </div>
       </section>
       <section id="relatorio" class="screen" hidden aria-labelledby="report-title">
-        <div class="section-head report-header"><div><h1 id="report-title" tabindex="-1">Relatório de implantação</h1><p>Implantação 360° · Demo 0.6 · Somente dados fictícios</p></div>
+        <div class="section-head report-header"><div><h1 id="report-title" tabindex="-1">Relatório de implantação</h1><p>Implantação 360° · Demo 0.7 · Somente dados fictícios</p></div>
           <button id="print" class="primary" type="button">Imprimir / Salvar PDF</button>
         </div>
         <div id="report"></div>

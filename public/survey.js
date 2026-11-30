@@ -61,6 +61,12 @@ const whenYes = (key) => (answers) => answers[key] === 'Sim';
 const hasDelivery = (answers) => answers.salesChannels?.includes('Marketplace ou delivery')
   || answers.salesFlows?.some((option) => ['Entrega própria', 'Entrega por parceiro'].includes(option));
 const minimumConfigUrl = 'https://www.teknisa.com/configuracoes-minimas/';
+const taxRegimeOptions = ['Simples Nacional', 'Lucro Presumido', 'Lucro Real'];
+const accountingRoutes = ['Pelo sistema Teknisa', 'Pela contabilidade, com envio de XML e documentos', 'Parte no Teknisa e parte na contabilidade', 'Não se aplica', 'A validar'];
+const taxEntityFields = [
+  ['entity', 'CNPJ ou identificação do estabelecimento', 'text'],
+  ['regime', 'Regime tributário do estabelecimento', 'select', [...taxRegimeOptions, 'A validar']]
+];
 
 const survey = [
   ['Contexto e escopo', [
@@ -113,11 +119,19 @@ const survey = [
     confirmation('usesCardReconciliation', 'Terá conciliador de cartões?'),
     followUp(confirmation('cardReconciliationHired', 'A conciliadora de cartões já foi contratada?'), whenYes('usesCardReconciliation'))
   ]],
+  ['Financeiro', [
+    multi('financialFlow', 'Quais rotinas financeiras estão no escopo?', ['Contas a pagar', 'Contas a receber', 'Conciliação', 'Centro de custo', 'Fechamento por unidade']),
+    confirmation('paymentApproval', 'Os pagamentos precisam de aprovação?'),
+    followUp(multi('paymentApprovalRules', 'Como são definidas as alçadas de aprovação dos pagamentos?', ['Por faixa de valor', 'Por centro de custo', 'Por tipo de despesa', 'Por filial ou unidade', 'Por cargo ou perfil', 'Por combinação de critérios']), whenYes('paymentApproval')),
+    choose('bankReconciliation', 'Como é feita a conciliação bancária?', ['Manual', 'Importação de extrato OFX', 'Manual e importação OFX', 'Outra integração bancária']),
+    multi('receivableCnab', 'Em contas a receber, quais etapas de boleto são integradas com o banco?', ['Remessa CNAB para registrar boletos de cobrança', 'Retorno CNAB para baixa automática de recebimentos', 'Registro direto no portal do banco', 'Baixa manual']),
+    multi('payableCnab', 'Em contas a pagar, quais rotinas bancárias são usadas?', ['Consulta ou importação de boletos via DDA', 'Remessa CNAB para enviar pagamentos ao banco', 'Retorno CNAB para baixa automática de pagamentos', 'Pagamento direto no portal do banco', 'Baixa manual']),
+    multi('operatingBanks', 'Com quais bancos a empresa trabalha?', ['Banco do Brasil', 'Caixa', 'Itaú', 'Bradesco', 'Santander', 'Sicoob', 'Sicredi', 'Banco Inter', 'BTG Pactual'])
+  ]],
   ['Fiscal de vendas', [
     multi('salesDocuments', 'Qual é o modelo de emissão do cupom e quais outros documentos são emitidos na venda?', ['NFC-e', 'SAT', 'NF-e', 'Documento fiscal integrado ao canal', 'Recibo ou comprovante adicional']),
     followUp(['hasCsc', 'O cliente já possui o CSC para NFC-e?', 'radio', yesNo], (answers) => answers.salesDocuments?.includes('NFC-e')),
-    ['digitalCertificate', 'Qual é o modelo do certificado digital?', 'radio', ['A1 (arquivo)', 'A3 (cartão)', 'Ainda não possui', 'Não se aplica', 'A validar'], { hint: 'Preferência no levantamento por A1. Registre somente o modelo.' }],
-    choose('taxRegime', 'Qual é o regime tributário?', ['Simples Nacional', 'Lucro Real', 'Lucro Presumido'])
+    ['digitalCertificate', 'Qual é o modelo do certificado digital?', 'radio', ['A1 (arquivo)', 'A3 (cartão)', 'Ainda não possui', 'Não se aplica', 'A validar'], { hint: 'Preferência no levantamento por A1. Registre somente o modelo.' }]
   ], 'Registre somente se o CSC está disponível. Nunca informe o código ou envie o certificado.'],
   ['Fluxo da fábrica para as lojas', [
     choose('replenishment', 'O que dispara a reposição das lojas?', ['Pedido da loja', 'Estoque mínimo', 'Previsão de demanda', 'Programação fixa da fábrica', 'Combinação de critérios']),
@@ -143,10 +157,41 @@ const survey = [
     multi('fiscalTransferErrors', 'Quais exceções fiscais precisam de fluxo definido?', ['Rejeição e reprocessamento', 'Contingência', 'Cancelamento', 'Correção quando aplicável', 'Devolução ou retorno', 'Divergência entre NF-e e mercadoria']),
     multi('fiscalTransferReconcile', 'O que deve ser conciliado entre fábrica e loja?', ['Pedido interno', 'Quantidades expedidas', 'NF-e autorizada', 'Quantidades recebidas', 'Saldo em trânsito', 'Movimentos de estoque nas duas pontas'])
   ]],
+  ['Documentos fiscais de entrada e saída (DFE/DFS)', [
+    confirmation('xmlManifestDiscussed', 'Foi explicada a importação automática de XML com Manifestação do Destinatário?'),
+    confirmation('usesSupplyAuthorization', 'A operação utiliza AF (Autorização de Fornecimento)?'),
+    multi('nonSaleFiscalOperations', 'Quais operações fiscais são realizadas além da venda?', ['Transferência entre filiais', 'Bonificação', 'Doação', 'Devolução a fornecedor', 'Remessa para conserto'])
+  ]],
+  ['Fiscal e contábil', [
+    ['spedFiscalRoute', 'Como será tratado o SPED Fiscal (EFD ICMS/IPI)?', 'radio', accountingRoutes],
+    ['spedContributionsRoute', 'Como será tratado o SPED Contribuições?', 'radio', accountingRoutes],
+    ['reinfRoute', 'Como será tratada a EFD-Reinf?', 'radio', accountingRoutes],
+    confirmation('accountingContracted', 'O módulo Contábil foi contratado?'),
+    choose('accountingClose', 'Onde serão feitos o fechamento de balanço e o balancete?', ['Dentro do Teknisa', 'Em escritório terceirizado', 'Em sistema contábil próprio', 'Parte no Teknisa e parte no escritório']),
+    confirmation('importChartOfAccounts', 'Existe um plano de contas padrão a ser importado?'),
+    multi('costCenterDimensions', 'Como a empresa apura resultados por centro de custo?', ['Por filial', 'Por departamento', 'Por projeto', 'Por unidade de negócio']),
+    choose('accountingExportStatus', 'O layout de exportação contábil já existe no sistema ou precisa ser customizado?', ['Layout padrão já disponível', 'Layout existente com ajustes', 'Layout novo a customizar']),
+    followUp(['accountingExportLayout', 'Nome ou formato do layout de exportação', 'text'], (answers) =>
+      ['Layout padrão já disponível', 'Layout existente com ajustes', 'Layout novo a customizar', otherOption].includes(answers.accountingExportStatus)),
+    confirmation('drePresented', 'O DRE (Demonstrativo do Resultado do Exercício) foi apresentado ao cliente?')
+  ], undefined, 'fiscal-contabil'],
   ['Compras, estoque e demais processos', [
     multi('purchaseFlow', 'Quais etapas fazem parte de compras?', ['Solicitação', 'Cotação', 'Aprovação', 'Pedido', 'Recebimento', 'Conferência fiscal']),
+    confirmation('buyerHasLimit', 'Os compradores têm limite de valor?'),
+    followUp(multi('buyerLimitRules', 'Como são definidos os limites de compra?', ['Por comprador', 'Por perfil', 'Por categoria de compra', 'Por valor do pedido', 'Por unidade ou centro de custo']), whenYes('buyerHasLimit')),
+    multi('purchaseOrderApprovers', 'Quem aprova o pedido de compra antes do faturamento ou da entrada da nota fiscal?', ['Gestor da área solicitante', 'Gerência de compras', 'Responsável pelo centro de custo', 'Financeiro', 'Diretoria', 'Aprovação automática dentro da alçada']),
+    confirmation('supplierQuotation', 'A operação utiliza cotação de fornecedores em Suprimentos?'),
+    confirmation('purchasePortalPresented', 'O Portal de Compras foi apresentado ao cliente?'),
+    confirmation('supplierProductCode', 'Será necessário cadastrar produtos por fornecedor?'),
     multi('stockControl', 'Quais controles de estoque são usados?', ['Depósitos por unidade', 'Lote e validade', 'Inventário cíclico', 'Inventário geral', 'Rastreabilidade', 'Controle de perdas']),
-    multi('financialFlow', 'Quais rotinas financeiras estão no escopo?', ['Contas a pagar', 'Contas a receber', 'Conciliação', 'Centro de custo', 'Fechamento por unidade']),
+    confirmation('sharedStockLocation', 'Há estoques no mesmo local físico que pertencem fiscalmente a empresas diferentes?'),
+    confirmation('usesWarehouses', 'A operação trabalha com almoxarifados?'),
+    followUp(['warehouseCount', 'Quantos almoxarifados existem?', 'number'], whenYes('usesWarehouses')),
+    followUp(['warehouseNames', 'Quais são os almoxarifados?', 'textarea'], whenYes('usesWarehouses')),
+    confirmation('stockUnitConversion', 'Há produtos comprados em uma unidade e estocados ou consumidos em outra?'),
+    followUp(multi('stockUnitExamples', 'Quais conversões de unidade ocorrem?', ['Caixa para quilograma (CX → KG)', 'Caixa para unidade (CX → UN)', 'Fardo para unidade', 'Quilograma para grama', 'Litro para mililitro']), whenYes('stockUnitConversion')),
+    multi('stocktakeFrequency', 'Qual é a periodicidade do inventário?', ['Diária', 'Semanal', 'Quinzenal', 'Mensal', 'Trimestral', 'Semestral', 'Anual', 'Conforme calendário rotativo ou por demanda']),
+    confirmation('stockOfflineExplained', 'Foi explicado ao cliente que o controle de estoque depende de conexão, sem operação off-line?'),
     multi('productionFlow', 'Quais rotinas da fábrica estão no escopo?', ['Receber pedidos de lojas próprias', 'Receber pedidos de lojas franqueadas', 'Consolidar pedidos e programar a produção', 'Ficha técnica', 'Ordem de produção', 'Consumo de insumos', 'Apontamento de produção', 'Qualidade', 'Custo de produção', 'Separar e conferir por pedido', 'Expedir pedidos para as lojas']),
     multi('reportNeeds', 'Quais indicadores precisam ser acompanhados?', ['Venda por loja e canal', 'Estoque por unidade', 'Perdas', 'Margem', 'Transferências em trânsito', 'Divergências de recebimento']),
     previousSurvey[1][1].find(([key]) => key === 'criticality')
@@ -187,6 +232,7 @@ const survey = [
 const currentKeys = new Set(survey.flatMap(([, fields]) => fields.map(([key]) => key)));
 const previousFields = previousSurvey.flatMap(([, fields]) => fields).filter(([key]) => !currentKeys.has(key));
 previousFields.push(['previousModules', 'Opções de módulos de versões anteriores', 'text']);
+previousFields.push(['taxRegime', 'Regime tributário geral informado na Demo 0.6', 'text']);
 
 const feedbackFields = [
   ['coordinator', 'Identificação do coordenador', 'text'],
