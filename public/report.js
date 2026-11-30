@@ -18,10 +18,12 @@ function collectedFields(fields, data, fallback) {
 }
 
 function collectReport() {
-  const groups = survey.map(([title, fields]) => ({ title, details: collectedFields(fields, draft.answers) }));
+  const groups = surveyModules.flatMap((module) => module.groups.map(({ title, fields }) => ({
+    module: module.title, title, details: collectedFields(fields, draft.answers)
+  })));
   for (const section of recordLists) {
     for (const record of draft[section.key]) {
-      groups.push({ title: section.title, details: collectedFields(section.fields, record, 'Dados por unidade') });
+      groups.push({ module: section.module, title: section.title, details: collectedFields(section.fields, record, 'Dados por unidade') });
     }
   }
   for (const [index, device] of draft.equipment.entries()) {
@@ -33,12 +35,12 @@ function collectReport() {
       for (const [key] of checkFields) results[key] ||= 'A testar';
       details.push(...collectedFields(checkFields, results, 'Verificação preliminar'));
     }
-    groups.push({ title: 'Equipamento ou ponto de rede ' + (index + 1), details });
+    groups.push({ module: 'Infraestrutura', title: 'Equipamento ou ponto de rede ' + (index + 1), details });
   }
   for (const item of draft.items) {
-    groups.push({ title: item.type, details: collectedFields(trackingFields, item, 'Risco ou pendência do levantamento') });
+    groups.push({ module: 'Escopo', title: item.type, details: collectedFields(trackingFields, item, 'Risco ou pendência do levantamento') });
   }
-  groups.push({ title: 'Anotações anteriores', details: collectedFields(previousFields, draft.answers, 'Registro anterior a confirmar') });
+  groups.push({ module: 'Escopo', title: 'Anotações anteriores', details: collectedFields(previousFields, draft.answers, 'Registro anterior a confirmar') });
   return { etapa: 'Levantamento antes do início da implantação', grupos: groups.filter((group) => group.details.length) };
 }
 

@@ -1,8 +1,10 @@
-# Implantação 360° · Demo 0.8
+# Implantação 360° · Demo 0.9
 
 Aplicação em português para levantamento antes do início da implantação do ERP. Cada pergunta indica se trata da operação atual, do funcionamento esperado ou de um ponto do levantamento inicial. Use o comentário para registrar diferenças, exceções e como o cliente pretende executar ou controlar rotinas que ainda não realiza.
 
-Detalhes condicionais aparecem conforme as respostas e só entram no relatório e no progresso quando aplicáveis. Em **Infraestrutura e validação técnica**, registre a quantidade de PDVs por unidade e mantenha um inventário separado dos equipamentos efetivamente vistoriados.
+A **Visão geral** dá acesso a Escopo, PDV/Vendas, Estoque, Financeiro, Compras, Fiscal e Contábil, Produção e Infraestrutura. Cada item abre seus próprios subgrupos. **Riscos e pendências** fica em **Escopo** e também é a última etapa da navegação sequencial. O exemplo e a opção de limpar o rascunho estão em **Escopo → Identificação, módulos e unidades**.
+
+Detalhes condicionais aparecem conforme as respostas e só entram no relatório quando aplicáveis. Em **PDV/Vendas**, registre a quantidade de PDVs por unidade. Em **Infraestrutura**, mantenha o inventário dos equipamentos efetivamente vistoriados.
 
 Em **Fiscal e contábil**, adicione um registro para cada estabelecimento e selecione seu regime tributário. O regime geral eventualmente informado na Demo 0.6 continua disponível em **Anotações de versões anteriores**.
 

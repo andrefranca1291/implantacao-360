@@ -7,19 +7,20 @@ const statusLabel = byId('storage');
 const equipmentPanel = byId('infrastructure-panel');
 const trackingPanel = byId('tracking-panel');
 const accountingPanel = byId('accounting-panel');
+const pdvPanel = byId('pdv-panel');
 const pdvRecords = {
   key: 'pdvUnits', listId: 'pdv-unit-list', addId: 'add-pdv-unit', prefix: 'pdv-unit',
-  fields: pdvUnitFields, name: 'unidade', title: 'Quantidade de PDVs por unidade'
+  fields: pdvUnitFields, name: 'unidade', module: 'PDV/Vendas', title: 'Quantidade de PDVs por unidade'
 };
 const taxRecords = {
   key: 'taxEntities', listId: 'tax-entity-list', addId: 'add-tax-entity', prefix: 'tax-entity',
-  fields: taxEntityFields, name: 'estabelecimento', title: 'Regime tributário por CNPJ'
+  fields: taxEntityFields, name: 'estabelecimento', module: 'Fiscal e Contábil', title: 'Regime tributário por CNPJ'
 };
 const recordLists = [pdvRecords, taxRecords];
 let draft = emptyDraft();
 const exclusiveOptions = ['Não se aplica', 'A validar', 'Nenhuma contratada', notPracticed];
 const hasOther = (value) => Array.isArray(value) ? value.includes(otherOption) : value === otherOption;
-let activeSurveySection = 0;
+let activeSurveySection = '';
 let selectSurveyArea;
 const surveyShortcuts = new Map();
 
@@ -259,79 +260,116 @@ function renderRecords(section, focusIndex) {
 function renderForms() {
   const form = byId('survey');
   const sections = byId('survey-sections');
+  const moduleNav = byId('survey-modules');
   const controls = byId('survey-controls');
   form.replaceChildren();
   sections.replaceChildren();
+  moduleNav.replaceChildren();
   controls.replaceChildren();
   const carriedNotes = previousFields.filter(([key]) => filled(draft.answers[key]) || filled(draft.answers[key + 'Comment']));
-  const areas = [...survey];
-  if (carriedNotes.length) areas.push(['Anotações de versões anteriores', carriedNotes]);
-  const panels = [];
-  const buttons = [];
+  const modules = surveyModules.map((module) => ({ ...module, groups: [...module.groups] }));
+  const scope = modules[0];
+  if (carriedNotes.length) scope.groups.push({
+    id: 'anotacoes-anteriores', title: 'Anotações de versões anteriores', fields: carriedNotes, prefix: 'legacy'
+  });
+  const tracking = {
+    id: 'acompanhamento', title: 'Riscos e pendências', fields: [],
+    description: 'Registre os pontos identificados durante o levantamento. Informe impacto, responsável e prazo.'
+  };
+  const areas = modules.flatMap((module) => module.groups.map((area) => ({ ...area, module })));
+  scope.groups.push(tracking);
+  areas.push({ ...tracking, module: scope });
+  const panels = new Map();
+  const buttons = new Map();
+  const moduleLinks = new Map();
+  const extras = new Map([
+    ['vistoria', equipmentPanel], ['acompanhamento', trackingPanel],
+    ['obrigacoes-fiscais', accountingPanel], ['terminais-pdv', pdvPanel]
+  ]);
   surveyShortcuts.clear();
-  areas.push(['Riscos e pendências', [], 'Registre os pontos identificados durante o levantamento. Informe impacto, responsável e prazo.', 'acompanhamento']);
-  const back = element('button', 'Área anterior');
-  const next = element('button', 'Próxima área', 'primary');
+  const back = element('button', 'Subgrupo anterior');
+  const next = element('button', 'Próximo subgrupo', 'primary');
   const reportLink = element('a', 'Preparar relatório', 'button primary');
   reportLink.href = '#relatorio';
   back.type = next.type = 'button';
-  back.addEventListener('click', () => navigateArea(activeSurveySection - 1));
-  next.addEventListener('click', () => navigateArea(activeSurveySection + 1));
+  const activeIndex = () => areas.findIndex((area) => area.id === activeSurveySection);
+  back.addEventListener('click', () => navigateArea(areas[activeIndex() - 1]));
+  next.addEventListener('click', () => navigateArea(areas[activeIndex() + 1]));
   controls.append(back, next, reportLink);
 
   function showArea(index, focus = false) {
-    activeSurveySection = index;
-    for (const [position, panel] of panels.entries()) {
-      const active = position === index;
-      panel.hidden = !active;
-      if (active) buttons[position].setAttribute('aria-current', 'step');
-      else buttons[position].removeAttribute('aria-current');
+    const area = areas[index];
+    activeSurveySection = area.id;
+    for (const [id, panel] of panels) panel.hidden = id !== area.id;
+    for (const [id, link] of moduleLinks) {
+      if (id === area.module.id) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     }
+    byId('module-title').textContent = area.module.title;
+    sections.replaceChildren(...area.module.groups.map(({ id }) => {
+      const button = buttons.get(id);
+      if (id === area.id) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+      return button;
+    }));
+    byId('draft-tools').hidden = area.id !== 'identificacao';
     back.hidden = index === 0;
-    next.hidden = index === panels.length - 1;
+    next.hidden = index === areas.length - 1;
     reportLink.hidden = !next.hidden;
-    if (focus) {
-      const heading = panels[index].querySelector('h2');
+    if (focus === 'module') {
+      window.scrollTo(0, 0);
+      byId('module-title').focus({ preventScroll: true });
+    } else if (focus) {
+      const heading = panels.get(area.id).querySelector('h3');
       heading.focus({ preventScroll: true });
       heading.scrollIntoView({ block: 'start' });
     }
   }
 
-  function navigateArea(index) {
-    showArea(index, true);
-    if (surveyShortcuts.has(location.hash.slice(1))) history.replaceState(null, '', '#levantamento');
+  function navigateArea(area) {
+    if (!area) return;
+    showArea(surveyShortcuts.get(area.id), true);
+    history.replaceState(null, '', '#' + area.id);
   }
 
-  for (const [index, [title, fields, description, shortcut]] of areas.entries()) {
+  for (const module of modules) {
+    const link = element('a', module.title, 'button');
+    link.href = '#' + module.id;
+    moduleLinks.set(module.id, link);
+    moduleNav.append(link);
+    surveyShortcuts.set(module.id, areas.findIndex((area) => area.module === module));
+  }
+  for (const [index, area] of areas.entries()) {
+    const { id, title, fields, description, prefix } = area;
     const group = element('section', undefined, 'card survey-area');
-    group.id = 'survey-area-' + index;
+    group.id = 'survey-area-' + id;
     const grid = element('div', undefined, 'fields');
-    const heading = element('h2', title);
+    const heading = element('h3', title);
     heading.id = group.id + '-title';
     heading.tabIndex = -1;
     group.setAttribute('aria-labelledby', heading.id);
     const jump = element('button', title);
     jump.type = 'button';
     jump.setAttribute('aria-controls', group.id);
-    jump.addEventListener('click', () => navigateArea(index));
-    buttons.push(jump);
-    panels.push(group);
-    sections.append(jump);
+    jump.addEventListener('click', () => navigateArea(area));
+    buttons.set(id, jump);
+    panels.set(id, group);
     group.append(heading);
     if (description) group.append(element('p', description, 'area-description'));
     if (fields.length) {
       group.append(grid);
-      bindForm(grid, index < survey.length ? 'area-' + index : 'legacy', fields, draft.answers, { comments: true });
+      bindForm(grid, prefix || id, fields, draft.answers, { comments: true });
     }
-    if (shortcut) surveyShortcuts.set(shortcut, index);
-    if (shortcut === 'infraestrutura') group.append(equipmentPanel);
-    if (shortcut === 'acompanhamento') group.append(trackingPanel);
-    if (shortcut === 'fiscal-contabil') group.append(accountingPanel);
+    surveyShortcuts.set(id, index);
+    if (extras.has(id)) {
+      const extra = extras.get(id);
+      extra.hidden = false;
+      group.append(extra);
+    }
     form.append(group);
   }
-  equipmentPanel.hidden = trackingPanel.hidden = accountingPanel.hidden = false;
   selectSurveyArea = showArea;
-  showArea(Math.min(activeSurveySection, panels.length - 1));
+  showArea(Math.max(0, activeIndex()));
   const feedback = byId('feedback');
   feedback.replaceChildren();
   feedback.classList.add('fields');
@@ -370,52 +408,14 @@ function renderTracking(focusIndex) {
 }
 
 const filled = (value) => Array.isArray(value) ? value.length > 0 : Boolean(value?.trim());
-const applicableQuestions = (fields) => fields.filter((field) => isApplicable(field, draft.answers));
-const answered = (applicable) => applicable.filter(([key]) =>
-  [key, key + 'Comment', key + 'Expected'].some((entry) => filled(draft.answers[entry]))).length;
-const openItems = () => draft.items.filter((item) => item.status !== 'Concluído');
 const dateLabel = (date) => date ? date.split('-').reverse().join('/') : '';
 
 function renderDashboard() {
-  const fields = applicableQuestions(survey.flatMap(([, questions]) => questions));
-  const open = openItems();
-  byId('project').textContent = draft.answers.project || 'Levantamento de requisitos e acompanhamento do projeto.';
-  const metrics = byId('metrics');
-  metrics.replaceChildren();
-  for (const [label, value] of [
-    ['Respostas preenchidas', answered(fields) + ' / ' + fields.length],
-    ['Riscos em aberto', open.filter((item) => item.type === 'Risco').length],
-    ['Pendências em aberto', open.filter((item) => item.type === 'Pendência').length],
-    ['Avaliação', draft.feedback.rating?.split(' ')[0] || '—']
-  ]) {
-    const card = element('div', undefined, 'metric');
-    card.append(element('span', label), element('strong', value));
-    metrics.append(card);
-  }
-  const progress = byId('progress');
-  progress.replaceChildren();
-  for (const [index, [title, questions]] of survey.entries()) {
-    const row = element('div', undefined, 'progress-row');
-    const label = element('label', title);
-    const bar = element('progress');
-    bar.id = 'progress-' + index;
-    label.htmlFor = bar.id;
-    const applicable = applicableQuestions(questions);
-    bar.max = applicable.length;
-    bar.value = answered(applicable);
-    row.append(label, bar, element('span', bar.value + '/' + bar.max));
-    progress.append(row);
-  }
-  const items = byId('open-items');
-  byId('dashboard-infrastructure').textContent = equipmentSummary(draft.equipment);
-  items.replaceChildren();
-  if (!open.length) items.append(element('p', 'Nenhum risco ou pendência em aberto.', 'empty'));
-  for (const item of open) {
-    const row = element('div', undefined, 'item-summary');
-    row.append(element('strong', item.title?.trim() || item.type + ' sem título'));
-    row.append(element('span', [item.type, item.priority || 'Prioridade a definir', item.owner || 'Responsável a definir', dateLabel(item.due) || 'Sem prazo'].join(' · ')));
-    items.append(row);
-  }
+  byId('module-cards').replaceChildren(...surveyModules.map(({ id, title }) => {
+    const link = element('a', title, 'module-card');
+    link.href = '#' + id;
+    return link;
+  }));
 }
 
 function updatePage(moveFocus = false) {
@@ -431,7 +431,8 @@ function updatePage(moveFocus = false) {
   if (page.id === 'painel') renderDashboard();
   if (page.id === 'relatorio') renderReport();
   if (shortcut !== undefined) {
-    selectSurveyArea(shortcut, moveFocus);
+    const isModule = surveyModules.some(({ id }) => '#' + id === location.hash);
+    selectSurveyArea(shortcut, moveFocus && (isModule ? 'module' : true));
     return;
   }
   if (moveFocus && location.hash !== '#main') {

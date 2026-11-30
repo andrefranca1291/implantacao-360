@@ -111,7 +111,7 @@ const surveySections = [
     multi('cashierDiscountApproval', 'Como funciona a autorização de descontos?', ['Operador dentro de limite por perfil', 'Fiscal de caixa acima do limite', 'Gerente de loja acima do limite', 'Supervisor em exceções', 'Limite por valor ou percentual', 'Aprovação para qualquer desconto']),
     choose('cashierCredential', 'Como a autorização é registrada no PDV?', ['Senha individual do autorizador', 'PIN individual do autorizador', 'Aprovação remota com usuário identificado', 'Senha compartilhada de autorização', 'Liberação por perfil sem nova senha', 'Aprovação registrada fora do PDV']),
     multi('cashierAudit', 'O que deve ficar registrado para conferência?', ['Operador e autorizador', 'Loja, caixa, data e hora', 'Motivo da operação', 'Valor original e valor autorizado', 'Cupom, pedido ou item afetado', 'Relatório de exceções por loja'])
-  ], 'Mapeie quem opera, quem autoriza e o que deve ficar registrado. Nunca informe senhas ou PINs.'],
+  ]],
   ['Pagamentos e conciliação', [
     confirmation('usesTef', 'O cliente pretende utilizar TEF no novo sistema?'),
     followUp(['fiservDiscussed', 'Foi alinhada a necessidade de contratação da Fiserv para o TEF, quando aplicável?', 'radio', [...yesNo, 'Não se aplica']], whenYes('usesTef')),
@@ -133,7 +133,7 @@ const surveySections = [
     multi('salesDocuments', 'Qual é o modelo de emissão do cupom e quais outros documentos são emitidos na venda?', ['NFC-e', 'SAT', 'NF-e', 'Documento fiscal integrado ao canal', 'Recibo ou comprovante adicional']),
     followUp(['hasCsc', 'O cliente já possui o CSC para NFC-e?', 'radio', yesNo], (answers) => answers.salesDocuments?.includes('NFC-e')),
     ['digitalCertificate', 'Qual é o modelo do certificado digital?', 'radio', ['A1 (arquivo)', 'A3 (cartão)', 'Ainda não possui', 'Não se aplica', 'A validar'], { hint: 'Preferência no levantamento por A1. Registre somente o modelo.' }]
-  ], 'Registre somente se o CSC está disponível. Nunca informe o código ou envie o certificado.'],
+  ]],
   ['Fluxo da fábrica para as lojas', [
     choose('replenishment', 'O que dispara a reposição das lojas?', ['Pedido da loja', 'Estoque mínimo', 'Previsão de demanda', 'Programação fixa da fábrica', 'Combinação de critérios']),
     choose('transferRoute', 'Por qual rota os produtos chegam às lojas?', ['Fábrica direto para a loja', 'Fábrica → centro de distribuição → loja', 'Rotas diretas e via centro de distribuição']),
@@ -175,7 +175,7 @@ const surveySections = [
     followUp(['accountingExportLayout', 'Nome ou formato do layout de exportação', 'text'], (answers) =>
       ['Layout padrão já disponível', 'Layout existente com ajustes', 'Layout novo a customizar', otherOption].includes(answers.accountingExportStatus)),
     confirmation('drePresented', 'O DRE (Demonstrativo do Resultado do Exercício) foi apresentado ao cliente?')
-  ], undefined, 'fiscal-contabil'],
+  ]],
   ['Compras, estoque e demais processos', [
     multi('purchaseFlow', 'Quais etapas fazem parte de compras?', ['Solicitação', 'Cotação', 'Aprovação', 'Pedido', 'Recebimento', 'Conferência fiscal']),
     confirmation('buyerHasLimit', 'Os compradores têm limite de valor?'),
@@ -220,14 +220,14 @@ const surveySections = [
     multi('selfServiceTerminals', 'Serão utilizados terminais de autoatendimento ou autopagamento?', ['TAA (Terminal de Autoatendimento)', 'TAP (Terminal de Autopagamento)']),
     multi('accessDevices', 'Quais leitores ou controles de entrada existem na operação?', ['Catraca', 'Leitor de código de barras', 'Leitor RFID ou crachá']),
     ['inventoryCoverage', 'A lista foi conferida com todas as unidades no escopo?', 'radio', ['Ainda não conferida', 'Conferida parcialmente', 'Conferida em todas as unidades']]
-  ], 'Mapeie os equipamentos existentes e os previstos por unidade. Registre testes preliminares quando houver evidência. Deixe os testes futuros como A testar.', 'infraestrutura'],
+  ]],
   ['Homologação e entrada em operação', [
     multi('acceptanceScenarios', 'Quais cenários devem ser homologados?', ['Venda até fechamento de caixa', 'Troca ou devolução', 'Transferência com NF-e', 'Recebimento parcial', 'Conciliação de estoques', 'Rejeição fiscal']),
     multi('trainingGroups', 'Quais equipes precisam de treinamento?', ['Caixa e vendas', 'Gerência de loja', 'Fábrica e expedição', 'Estoque e recebimento', 'Fiscal', 'Suporte']),
     ['cutover', 'Qual estratégia de entrada em operação está prevista?', 'select', ['Faseada', 'Simultânea', 'Piloto', 'A definir']],
     multi('goLiveCriteria', 'O que deve estar pronto para entrar em operação?', ['Carga validada', 'Aceite dos responsáveis', 'Equipe treinada', 'Plano de contingência', 'Suporte de estabilização']),
     ['notes', 'Observações e exceções do levantamento (opcional)', 'textarea']
-  ], 'Registre os critérios que orientarão a homologação e a entrada em operação quando a implantação começar.']
+  ]]
 ];
 
 const notPracticed = 'O cliente ainda não realiza esta rotina';
@@ -250,7 +250,7 @@ const currentFacts = new Set([
   'networkType', 'networkWifi', 'internetRedundancy', 'accessDevices',
   'accountingContracted', 'cardReconciliationHired', 'nonDeliveryApi', 'nonDeliveryApiDetails'
 ]);
-const survey = surveySections.map(([title, fields, description, shortcut]) => [
+const survey = surveySections.map(([title, fields]) => [
   title, fields.map(([key, label, type, options, meta]) => {
     const perspective = expectedQuestions.has(key) ? 'Esperado na implantação'
       : intakeQuestions.has(key) ? 'Levantamento inicial'
@@ -258,8 +258,63 @@ const survey = surveySections.map(([title, fields, description, shortcut]) => [
     const routine = perspective === 'Situação atual' && !currentFacts.has(key);
     const addNotPracticed = routine && options && (type === 'radio' || type === 'check') && !options.includes('Não');
     return [key, label, type, addNotPracticed ? [...options, notPracticed] : options, { ...meta, perspective, routine }];
-  }), description, shortcut
+  })
 ]);
+
+const questionsByKey = new Map(survey.flatMap(([, fields]) => fields.map((field) => [field[0], field])));
+const subgroup = (id, title, keys, description = '') => ({
+  id, title, fields: keys.map((key) => questionsByKey.get(key)), description
+});
+const surveyModules = [
+  { id: 'escopo', title: 'Escopo', groups: [
+    subgroup('identificacao', 'Identificação, módulos e unidades', ['project', 'company', 'modules', 'unitTypes', 'unitCount']),
+    subgroup('alinhamentos', 'Objetivos, alinhamentos e lacunas', ['commercialVisitCosts', 'processGap', 'processGapDetails', 'improvementTicket', 'goalTypes', 'criticality', 'reportNeeds']),
+    subgroup('migracao', 'Dados e migração', ['datasets', 'migrationSources', 'migrationChecks']),
+    subgroup('entrada-operacao', 'Homologação e entrada em operação', ['date', 'acceptanceScenarios', 'trainingGroups', 'cutover', 'goLiveCriteria', 'notes'],
+      'Registre os critérios previstos para quando a implantação começar.')
+  ] },
+  { id: 'pdv-vendas', title: 'PDV/Vendas', groups: [
+    subgroup('canais-venda', 'Canais, atendimento e delivery', ['salesChannels', 'salesTableMode', 'salesIntake', 'salesFlows', 'deliveryProviders', 'deliveryFleet', 'deliveryTracking']),
+    subgroup('politicas-venda', 'Preços, descontos e atendimento no salão', ['salesPricing', 'salesPricingCases', 'salesDiscount', 'weightSales', 'waiters', 'waiterCommission']),
+    subgroup('rotina-caixa', 'Recebimento, fechamento e exceções', ['salesPayment', 'salesClosing', 'salesReturns', 'salesExceptions']),
+    subgroup('acesso-caixa', 'Controle de acesso no caixa', ['cashierRoles', 'cashierEscalation', 'cashierLogin', 'cashierRestrictedActions', 'cashierCancellationApproval', 'cashierDiscountApproval', 'cashierCredential', 'cashierAudit'],
+      'Mapeie quem opera, quem autoriza e o que deve ficar registrado. Nunca informe senhas ou PINs.'),
+    subgroup('tef-pos', 'TEF, POS e adquirentes', ['usesTef', 'fiservDiscussed', 'usesOdhenPOS', 'odhenAcquirers']),
+    subgroup('terminais-pdv', 'PDVs por unidade e autoatendimento', ['selfServiceTerminals'])
+  ] },
+  { id: 'estoque', title: 'Estoque', groups: [
+    subgroup('almoxarifados', 'Depósitos, almoxarifados e unidades', ['stockControl', 'sharedStockLocation', 'usesWarehouses', 'warehouseCount', 'warehouseNames', 'stockUnitConversion', 'stockUnitExamples']),
+    subgroup('inventario', 'Inventário e movimentações', ['stocktakeFrequency', 'stockOfflineExplained', 'salesStock', 'transferOriginStock', 'transferTransit', 'transferReceipt', 'transferDestinationStock', 'transferDiscrepancies'])
+  ] },
+  { id: 'financeiro', title: 'Financeiro', groups: [
+    subgroup('financeiro-bancos', 'Rotinas, bancos e conciliação bancária', ['financialFlow', 'operatingBanks', 'bankReconciliation']),
+    subgroup('contas-pagar', 'Contas a pagar e alçadas', ['paymentApproval', 'paymentApprovalRules', 'payableCnab']),
+    subgroup('contas-receber', 'Contas a receber e cobrança', ['receivableCnab']),
+    subgroup('conciliacao-cartoes', 'Conciliação de cartões', ['usesCardReconciliation', 'cardReconciliationHired'])
+  ] },
+  { id: 'compras', title: 'Compras', groups: [
+    subgroup('pedidos-compra', 'Fluxo e aprovação de pedidos', ['purchaseFlow', 'buyerHasLimit', 'buyerLimitRules', 'purchaseOrderApprovers']),
+    subgroup('fornecedores', 'Cotações, portal e fornecedores', ['supplierQuotation', 'purchasePortalPresented', 'supplierProductCode'])
+  ] },
+  { id: 'fiscal-contabil', title: 'Fiscal e Contábil', groups: [
+    subgroup('fiscal-vendas', 'Emissão fiscal de vendas', ['salesDocuments', 'hasCsc', 'digitalCertificate'],
+      'Registre somente se o CSC está disponível. Nunca informe o código ou envie o certificado.'),
+    subgroup('fiscal-transferencias', 'Notas fiscais de transferência', ['fiscalTransferProfile', 'fiscalTransferGeography', 'fiscalTransferIssue', 'fiscalTransferMoment', 'fiscalTransferRules', 'fiscalTransferFiles', 'fiscalTransferErrors', 'fiscalTransferReconcile']),
+    subgroup('documentos-fiscais', 'Documentos fiscais de entrada e saída (DFE/DFS)', ['xmlManifestDiscussed', 'usesSupplyAuthorization', 'nonSaleFiscalOperations']),
+    subgroup('obrigacoes-fiscais', 'Obrigações fiscais e regime por CNPJ', ['spedFiscalRoute', 'spedContributionsRoute', 'reinfRoute']),
+    subgroup('rotinas-contabeis', 'Contabilidade, fechamento e resultados', ['accountingContracted', 'accountingClose', 'importChartOfAccounts', 'costCenterDimensions', 'accountingExportStatus', 'accountingExportLayout', 'drePresented'])
+  ] },
+  { id: 'producao', title: 'Produção', groups: [
+    subgroup('rotinas-fabrica', 'Rotinas da fábrica e apoio à produção', ['productionFlow', 'productionOutputs']),
+    subgroup('pedidos-expedicao', 'Pedidos das lojas, reposição e expedição', ['replenishment', 'transferOrderSources', 'transferOrder', 'transferPicking', 'transferRoute', 'transferCadence', 'transferTransport'])
+  ] },
+  { id: 'infraestrutura', title: 'Infraestrutura', groups: [
+    subgroup('conectividade', 'Hospedagem, rede e conectividade', ['hostingModel', 'minimumConfigPresented', 'networkType', 'networkWifi', 'internetRedundancy']),
+    subgroup('integracoes', 'Integrações e requisitos técnicos', ['integrationRequired', 'integrationSystems', 'technicalNeeds', 'nonDeliveryApi', 'nonDeliveryApiDetails']),
+    subgroup('vistoria', 'Equipamentos e vistoria', ['accessDevices', 'inventoryCoverage'],
+      'Mapeie os equipamentos existentes e os previstos por unidade. Registre testes preliminares quando houver evidência. Deixe os testes futuros como A testar.')
+  ] }
+];
 
 const currentKeys = new Set(survey.flatMap(([, fields]) => fields.map(([key]) => key)));
 const previousFields = previousSurvey.flatMap(([, fields]) => fields).filter(([key]) => !currentKeys.has(key));

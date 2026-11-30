@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Demonstração de levantamento de requisitos e acompanhamento de implantação ERP.">
-  <title>Implantação 360° · Demo 0.8</title>
+  <title>Implantação 360° · Demo 0.9</title>
   <meta name="theme-color" content="#020788">
-  <link rel="stylesheet" href="styles.css?v=0.8">
-  <script src="survey.js?v=0.8" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.9">
+  <script src="survey.js?v=0.9" defer></script>
   <script src="infrastructure.js?v=0.8" defer></script>
-  <script src="report-instructions.js?v=0.8" defer></script>
-  <script src="app.js?v=0.8" defer></script>
-  <script src="report.js?v=0.8.1" defer></script>
+  <script src="report-instructions.js?v=0.9" defer></script>
+  <script src="app.js?v=0.9" defer></script>
+  <script src="report.js?v=0.9" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir ao conteúdo</a>
   <header class="top">
     <div class="brand">Implantação 360°<small>Gestão de implantação ERP</small></div>
-    <span class="version">Demo 0.8</span>
+    <span class="version">Demo 0.9</span>
   </header>
   <div class="layout">
     <nav aria-label="Seções da implantação">
@@ -29,34 +29,21 @@
     </nav>
     <main id="main">
       <section id="painel" class="screen" aria-labelledby="dashboard-title">
-        <div class="hero">
-          <div><p class="eyebrow">VISÃO GERAL</p><h1 id="dashboard-title" tabindex="-1">Painel de implantação</h1><p id="project"></p></div>
-          <a class="button primary" href="#levantamento">Abrir levantamento</a>
-        </div>
-        <div class="metrics" id="metrics"></div>
-        <div class="card">
-          <div class="section-head"><div><h2>Progresso do levantamento</h2><p>Respostas preenchidas por área.</p></div><a href="#relatorio">Ver relatório</a></div>
-          <div id="progress"></div>
-        </div>
-        <div class="card">
-          <div class="section-head"><h2>Validação de infraestrutura</h2><a href="#infraestrutura">Abrir vistoria</a></div>
-          <p id="dashboard-infrastructure"></p>
-        </div>
-        <div class="card">
-          <div class="section-head"><h2>Acompanhamento em aberto</h2><a href="#acompanhamento">Gerenciar registros</a></div>
-          <div id="open-items"></div>
-        </div>
-        <div class="tools">
-          <button id="example" type="button">Carregar exemplo fictício</button>
-          <button id="reset" class="danger" type="button">Limpar rascunho</button>
-        </div>
+        <h1 id="dashboard-title" tabindex="-1">Visão geral</h1>
+        <div class="module-grid" id="module-cards"></div>
       </section>
       <section id="levantamento" class="screen" hidden aria-labelledby="survey-title">
         <h1 id="survey-title" tabindex="-1">Levantamento de requisitos ERP</h1>
         <p>Registre como o cliente opera antes da implantação. Use os comentários para detalhes e descreva o funcionamento esperado quando uma rotina ainda não existir ou precisar mudar.</p>
-        <div id="survey-sections" class="survey-sections" role="group" aria-label="Ir para uma área do levantamento"></div>
+        <div id="survey-modules" class="survey-modules" role="group" aria-label="Módulos do levantamento"></div>
+        <h2 id="module-title" class="module-title" tabindex="-1"></h2>
+        <div id="survey-sections" class="survey-sections" role="group" aria-label="Subgrupos do módulo"></div>
         <div id="survey"></div>
         <div id="survey-controls" class="tools"></div>
+        <div id="draft-tools" class="tools" hidden>
+          <button id="example" type="button">Carregar exemplo fictício</button>
+          <button id="reset" class="danger" type="button">Limpar rascunho</button>
+        </div>
         <section id="accounting-panel" class="card" aria-labelledby="tax-entity-title" hidden>
           <div class="section-head">
             <div>
@@ -67,14 +54,14 @@
           </div>
           <div id="tax-entity-list"></div>
         </section>
-        <div id="infrastructure-panel" hidden>
-          <section class="card">
+        <section id="pdv-panel" class="card" hidden>
             <div class="section-head">
               <h3>Quantidade de PDVs por unidade</h3>
               <button id="add-pdv-unit" type="button">+ Adicionar unidade</button>
             </div>
             <div id="pdv-unit-list"></div>
-          </section>
+        </section>
+        <div id="infrastructure-panel" hidden>
           <h3>Inventário de equipamentos e pontos de rede</h3>
           <p>Nos registros do inventário, informe o modelo das impressoras e catracas, a conexão da impressora de produção e o sistema operacional de TAA ou TAP.</p>
           <div class="section-head equipment-summary">
@@ -94,7 +81,7 @@
         </div>
       </section>
       <section id="relatorio" class="screen" hidden aria-labelledby="report-title">
-        <div class="section-head report-header"><div><h1 id="report-title" tabindex="-1">Relatório de pré-implantação</h1><p>Implantação 360° · Demo 0.8 · Somente dados fictícios</p></div>
+        <div class="section-head report-header"><div><h1 id="report-title" tabindex="-1">Relatório de pré-implantação</h1><p>Implantação 360° · Demo 0.9 · Somente dados fictícios</p></div>
           <button id="print" class="primary" type="button" disabled>Imprimir / Salvar PDF</button>
         </div>
         <div class="card report-controls">
