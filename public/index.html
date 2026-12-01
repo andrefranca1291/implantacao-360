@@ -6,14 +6,13 @@
   <meta name="description" content="Demonstração de levantamento de requisitos e acompanhamento de implantação ERP.">
   <title>Implantação 360° · 1.0v</title>
   <meta name="theme-color" content="#020788">
-  <link rel="stylesheet" href="styles.css?v=1.0.3">
-  <script src="survey.js?v=0.9" defer></script>
+  <link rel="stylesheet" href="styles.css?v=1.0.4">
+  <script src="survey.js?v=1.0.4" defer></script>
   <script src="infrastructure.js?v=0.8" defer></script>
-  <script src="report-instructions.js?v=0.9" defer></script>
   <script src="app.js?v=0.10" defer></script>
   <script src="vendor/jspdf.umd.min.js" defer></script>
-  <script src="pdf.js?v=0.10" defer></script>
-  <script src="report.js?v=0.10" defer></script>
+  <script src="pdf.js?v=1.0.4" defer></script>
+  <script src="report.js?v=1.0.4" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir ao conteúdo</a>
@@ -113,9 +112,7 @@
         <p id="report-status" class="report-status" role="status"></p>
         <div id="report-fallback" class="report-controls" hidden>
           <details id="report-manual">
-            <summary>Importar relatório redigido em outra ferramenta</summary>
-            <p>Copie o material do levantamento, cole-o na ferramenta de IA e depois salve o texto redigido abaixo.</p>
-            <button id="copy-report-input" type="button">Copiar material para a IA</button>
+            <summary>Importar um relatório já redigido</summary>
             <label for="imported-report">Texto do relatório</label>
             <textarea id="imported-report" rows="6"></textarea>
             <button id="save-imported-report" type="button">Salvar texto no relatório</button>
@@ -123,7 +120,11 @@
         </div>
         <div id="report-result" hidden>
           <div class="section-head report-header">
-            <h1 id="report-result-title" tabindex="-1">Relatório de pré-implantação</h1>
+            <div>
+              <p id="report-company" class="report-company" hidden></p>
+              <p id="report-sponsor" class="report-sponsor" hidden></p>
+              <h1 id="report-result-title" tabindex="-1">Levantamento de Processos</h1>
+            </div>
             <button id="regenerate-report" type="button">Gerar novamente</button>
           </div>
           <article id="report" class="card narrative"></article>

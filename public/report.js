@@ -45,9 +45,10 @@ function collectReport() {
 }
 
 const reportStatus = byId('report-status');
-let serviceAvailable = false;
+const reportService = location.origin === 'https://implantacao-360.onrender.com'
+  ? 'https://implantacao-360-ia.onrender.com' : '';
+let checkingService = false;
 let generatingReport = false;
-let copiedReportRevision;
 let sessionAccessCode = '';
 let offerFallback = false;
 const accessDialog = byId('report-access-dialog');
@@ -57,26 +58,36 @@ function renderReport() {
   const report = byId('report');
   report.replaceChildren();
   const saved = draft.report;
+  const identity = saved?.identity || {};
+  const company = byId('report-company');
+  const sponsor = byId('report-sponsor');
+  company.textContent = identity.customer || '';
+  sponsor.textContent = identity.sponsor ? 'Sponsor ' + identity.sponsor : '';
+  company.hidden = !company.textContent;
+  sponsor.hidden = !sponsor.textContent;
   byId('report-start').hidden = Boolean(saved?.text);
   byId('report-result').hidden = !saved?.text;
   byId('relatorio').setAttribute('aria-labelledby', saved?.text ? 'report-result-title' : 'report-title');
   byId('report-fallback').hidden = !offerFallback || Boolean(saved?.text);
-  byId('generate-report').disabled = generatingReport;
-  byId('generate-report').textContent = generatingReport ? 'Gerando relatório…' : 'Gerar Relatório';
-  byId('regenerate-report').disabled = generatingReport;
+  byId('generate-report').disabled = byId('regenerate-report').disabled = checkingService || generatingReport;
+  byId('generate-report').textContent = generatingReport ? 'Gerando relatório…'
+    : checkingService ? 'Conectando à IA…' : 'Gerar Relatório';
   byId('print').disabled = byId('download-pdf').disabled = !saved?.text;
   if (!saved?.text) return;
   const stale = saved.revision !== (draft.revision || 0);
   const source = saved.source === 'ai' ? 'Relatório gerado por IA.' : 'Texto importado.';
   if (stale) report.append(element('p', 'O levantamento foi alterado depois deste relatório. Atualize o texto antes de compartilhá-lo.', 'report-stale'));
   report.append(element('p', source, 'report-source'));
-  for (const paragraph of saved.text.split(/\r?\n\s*\r?\n/)) {
-    if (paragraph.trim()) report.append(element('p', paragraph.trim()));
+  for (const block of reportBlocks(saved.text)) {
+    report.append(element(block.heading ? 'h2' : 'p', block.text));
   }
 }
 
 function storeReport(text, source, revision = draft.revision || 0) {
-  draft.report = { text, source, revision };
+  const customer = draft.answers.customerName?.trim() || draft.answers.project?.trim() || '';
+  const sponsor = draft.answers.sponsorName?.trim() || '';
+  const identity = { customer: customer.slice(0, 200), sponsor: sponsor.slice(0, 200) };
+  draft.report = { text, source, revision, identity };
   save({ reportOnly: true });
   renderReport();
   if (location.hash === '#relatorio') {
@@ -88,24 +99,11 @@ function storeReport(text, source, revision = draft.revision || 0) {
 function reportDataOrMessage() {
   const data = collectReport();
   if (!data.grupos.length) {
-    reportStatus.textContent = 'Preencha ao menos uma resposta ou comentário antes de preparar o relatório.';
+    reportStatus.textContent = 'Preencha ao menos uma resposta ou comentário antes de gerar o relatório.';
     return null;
   }
   return data;
 }
-
-byId('copy-report-input').addEventListener('click', async () => {
-  const data = reportDataOrMessage();
-  if (!data) return;
-  const revision = draft.revision || 0;
-  try {
-    await navigator.clipboard.writeText(reportInstructions + '\n\nDados do levantamento:\n' + JSON.stringify(data, null, 2));
-    copiedReportRevision = { draft, revision };
-    reportStatus.textContent = 'Material copiado. Cole na sua ferramenta de IA e depois importe o relatório redigido.';
-  } catch {
-    reportStatus.textContent = 'O navegador bloqueou a cópia. Abra o site por HTTPS e tente novamente.';
-  }
-});
 
 byId('save-imported-report').addEventListener('click', () => {
   const input = byId('imported-report');
@@ -115,28 +113,46 @@ byId('save-imported-report').addEventListener('click', () => {
     input.focus();
     return;
   }
-  const revision = copiedReportRevision?.draft === draft ? copiedReportRevision.revision : (draft.revision || 0);
-  storeReport(text, 'imported', revision);
+  storeReport(text, 'imported');
   input.value = '';
   byId('report-manual').open = false;
   reportStatus.textContent = 'Relatório em texto salvo no rascunho.';
 });
 
-function requestReport() {
-  if (generatingReport) return;
-  if (!serviceAvailable) {
+async function requestReport() {
+  if (generatingReport || checkingService || !reportDataOrMessage()) return;
+  checkingService = true;
+  offerFallback = false;
+  reportStatus.textContent = 'Conectando ao serviço de geração.';
+  renderReport();
+  try {
+    const response = await fetch(reportService + '/api/status', { signal: AbortSignal.timeout(60000), cache: 'no-store' });
+    if (!response.ok) throw new Error('Serviço indisponível');
+    const status = await response.json();
+    if (status?.ai !== true) {
+      offerFallback = true;
+      reportStatus.textContent = 'A geração por IA precisa ser ativada nas configurações do serviço.';
+      return;
+    }
+    if (location.hash !== '#relatorio') return;
+    reportStatus.textContent = '';
+    if (sessionAccessCode) {
+      const data = reportDataOrMessage();
+      if (data) generateReport(data, sessionAccessCode);
+      return;
+    }
+    const caution = status.provider === 'Gemini (Google)' ? ' Na modalidade gratuita, use somente dados fictícios.' : '';
+    byId('report-provider').textContent = 'As respostas e os comentários serão enviados a '
+      + (status.provider || 'um provedor de IA') + ' para redigir o relatório.' + caution;
+    accessDialog.showModal();
+    passwordField.focus();
+  } catch {
     offerFallback = true;
+    reportStatus.textContent = 'Não foi possível conectar à geração por IA neste endereço. Tente novamente.';
+  } finally {
+    checkingService = false;
     renderReport();
-    byId('report-fallback').hidden = false;
-    byId('report-manual').open = true;
-    reportStatus.textContent = 'A geração integrada está indisponível neste endereço. Você pode importar um texto redigido em outra ferramenta.';
-    return;
   }
-  const data = reportDataOrMessage();
-  if (!data) return;
-  if (sessionAccessCode) return generateReport(data, sessionAccessCode);
-  accessDialog.showModal();
-  passwordField.focus();
 }
 
 async function generateReport(data, access) {
@@ -146,11 +162,11 @@ async function generateReport(data, access) {
   renderReport();
   reportStatus.textContent = 'A IA está redigindo o relatório.';
   try {
-    const response = await fetch('/api/report', {
+    const response = await fetch(reportService + '/api/report', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ access, data }), signal: AbortSignal.timeout(120000)
     });
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (response.status === 403) sessionAccessCode = '';
     if (!response.ok || !result.text?.trim()) throw new Error(result.error || 'A geração não foi concluída.');
     if (draft !== currentDraft || (draft.revision || 0) !== revision) {
@@ -179,7 +195,7 @@ byId('report-access-form').addEventListener('submit', (event) => {
   const access = passwordField.value;
   if (!access) return;
   accessDialog.close();
-  if (data) generateReport(data, access);
+  if (data) return generateReport(data, access);
 });
 
 byId('print').addEventListener('click', () => {
@@ -190,28 +206,10 @@ byId('download-pdf').addEventListener('click', () => {
   if (!saved?.text) return;
   try {
     const outdated = saved.revision !== (draft.revision || 0);
-    createReportPdf(saved.text, outdated).save('implantacao-360-relatorio.pdf');
+    createReportPdf(saved.text, outdated, undefined, saved.identity).save('implantacao-360-relatorio.pdf');
   } catch {
     reportStatus.textContent = 'O download do PDF falhou. Você pode usar Imprimir para salvar uma cópia.';
   }
 });
 
-async function checkReportService() {
-  try {
-    const response = await fetch('/api/status', { signal: AbortSignal.timeout(5000) });
-    const status = response.ok ? await response.json() : null;
-    serviceAvailable = status?.ai === true;
-    if (serviceAvailable) {
-      const caution = status.provider === 'Gemini (Google)' ? ' Use somente dados fictícios na modalidade gratuita.' : '';
-      byId('report-provider').textContent = 'Ao gerar, as respostas e comentários serão enviados ao provedor '
-        + (status.provider || 'de IA') + ' para redigir o relatório.' + caution;
-    }
-  } catch {
-    serviceAvailable = false;
-  }
-  offerFallback = !serviceAvailable;
-  renderReport();
-}
-
 updatePage();
-checkReportService();

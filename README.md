@@ -16,7 +16,7 @@ Ao abrir um rascunho anterior no mesmo endereço, navegador e perfil, **Vendas**
 
 ## Relatório narrativo
 
-Em **Gerar Relatório**, informe o código de acesso quando solicitado. Após a geração, **Imprimir** abre a impressão e **Baixar PDF** gera um arquivo A4 no navegador. Na publicação estática, o botão oferece a opção de copiar o material para uma ferramenta de IA e importar o texto redigido. O texto é salvo no navegador. Se alterar o levantamento, gere um novo relatório.
+Em **Escopo → Identificação, módulos e unidades**, preencha o nome da empresa e o sponsor para o cabeçalho. Em **Gerar Relatório**, informe o código de acesso quando solicitado. O texto é redigido por IA, exibido na plataforma com seções por assunto e salvo no navegador. **Imprimir** abre a impressão e **Baixar PDF** gera um arquivo A4. Se alterar o levantamento, gere um novo relatório.
 
 ## Executar localmente
 
@@ -39,7 +39,7 @@ Para testar a geração integrada, configure `OPENAI_API_KEY` e `REPORT_ACCESS_C
 3. Configure também `REPORT_ACCESS_CODE` com um código longo e exclusivo, a ser compartilhado com quem pode gerar relatórios. A alternativa OpenAI usa `OPENAI_API_KEY` e `OPENAI_MODEL` opcional, com faturamento separado. Se ambas as chaves estiverem configuradas, a aplicação usa Gemini sem recorrer à OpenAI em caso de falha.
 4. Em **Health Check Path**, use `/healthz`. Publique o serviço e abra o endereço que o Render informar. Na área **Relatório**, informe o código definido em `REPORT_ACCESS_CODE` e clique em **Gerar relatório com IA**.
 
-O Web Service serve o formulário e a geração no mesmo endereço. Se o endereço for diferente do site estático, os rascunhos armazenados no endereço anterior continuam acessíveis por lá. Use a opção de copiar o material e importar o texto para trabalhar com esses rascunhos. A API recebe apenas os dados aplicáveis e comentários quando o usuário solicita a geração.
+O Web Service atende a geração também no site estático oficial `https://implantacao-360.onrender.com`. Assim, é possível gerar no mesmo endereço em que o rascunho foi preenchido. Cada endereço mantém o próprio rascunho. A API recebe apenas os dados aplicáveis e comentários quando o usuário solicita a geração.
 
 ## Limites da demonstração
 

@@ -17,6 +17,7 @@ const assets = new Map([
   ])
 ]);
 const maxSize = 350 * 1024;
+const staticSiteOrigin = 'https://implantacao-360.onrender.com';
 const digest = (value) => createHash('sha256').update(value).digest();
 
 function json(res, status, data) {
@@ -48,6 +49,16 @@ function createApp({ apiKey, geminiKey, accessCode, model = 'gpt-5-mini' }, requ
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     const path = req.url.split('?')[0];
+    if (path === '/api/status' || path === '/api/report') {
+      res.setHeader('Vary', 'Origin');
+      if (req.headers.origin === staticSiteOrigin) {
+        res.setHeader('Access-Control-Allow-Origin', staticSiteOrigin);
+        if (path === '/api/report' && req.method === 'OPTIONS' && req.headers['access-control-request-method'] === 'POST') {
+          res.writeHead(204, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' });
+          return res.end();
+        }
+      }
+    }
 
     if (req.method === 'GET' && path === '/api/status') return json(res, 200, { ai: enabled, provider: enabled ? provider : null });
     if (req.method === 'GET' && path === '/healthz') return json(res, 200, { ok: true });
@@ -116,7 +127,7 @@ function createApp({ apiKey, geminiKey, accessCode, model = 'gpt-5-mini' }, requ
           .flatMap((item) => item.content || []).filter((item) => item.type === 'output_text');
       const text = parts?.map((part) => part.text).filter(Boolean).join(geminiKey ? '' : '\n\n').trim();
       if (!complete || !text) {
-        return json(res, 502, { error: 'A IA não retornou um relatório completo. Tente novamente ou importe um texto redigido.' });
+        return json(res, 502, { error: 'A IA não retornou um relatório completo. Tente gerar novamente.' });
       }
       return json(res, 200, { text });
     } catch {

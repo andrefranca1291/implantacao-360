@@ -71,6 +71,8 @@ const taxEntityFields = [
 const surveySections = [
   ['Contexto e escopo', [
     ...previousSurvey[0][1].filter(([key]) => ['project', 'company'].includes(key)),
+    ['customerName', 'Nome da empresa para o relatório', 'text'],
+    ['sponsorName', 'Sponsor do projeto', 'text'],
     ['date', 'Qual é a data-alvo prevista para início da operação com o novo sistema?', 'date'],
     ['modules', 'Módulos previstos', 'check', moduleOptions],
     multi('unitTypes', 'Quais unidades fazem parte do escopo?', ['Fábrica', 'Centro de distribuição', 'Lojas próprias', 'Franquias']),
@@ -241,7 +243,7 @@ const expectedQuestions = new Set([
   'technicalNeeds', 'selfServiceTerminals', 'acceptanceScenarios', 'trainingGroups', 'cutover', 'goLiveCriteria'
 ]);
 const intakeQuestions = new Set([
-  'project', 'company', 'commercialVisitCosts', 'processGap', 'improvementTicket', 'fiservDiscussed',
+  'project', 'company', 'customerName', 'sponsorName', 'commercialVisitCosts', 'processGap', 'improvementTicket', 'fiservDiscussed',
   'xmlManifestDiscussed', 'drePresented', 'purchasePortalPresented', 'stockOfflineExplained',
   'minimumConfigPresented', 'inventoryCoverage', 'notes'
 ]);
@@ -267,7 +269,7 @@ const subgroup = (id, title, keys, description = '') => ({
 });
 const surveyModules = [
   { id: 'escopo', title: 'Escopo', groups: [
-    subgroup('identificacao', 'Identificação, módulos e unidades', ['project', 'company', 'modules', 'unitTypes', 'unitCount']),
+    subgroup('identificacao', 'Identificação, módulos e unidades', ['project', 'customerName', 'sponsorName', 'company', 'modules', 'unitTypes', 'unitCount']),
     subgroup('alinhamentos', 'Objetivos, alinhamentos e lacunas', ['commercialVisitCosts', 'processGap', 'processGapDetails', 'improvementTicket', 'goalTypes', 'criticality', 'reportNeeds']),
     subgroup('migracao', 'Dados e migração', ['datasets', 'migrationSources', 'migrationChecks']),
     subgroup('entrada-operacao', 'Homologação e entrada em operação', ['date', 'acceptanceScenarios', 'trainingGroups', 'cutover', 'goLiveCriteria', 'notes'],
